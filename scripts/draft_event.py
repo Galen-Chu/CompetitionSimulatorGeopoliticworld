@@ -32,7 +32,7 @@ VALID_LEVELS = {"L1", "L2", "L3", "L4"}
 VALID_REGIMES = {"zero_sum", "lose_lose", "win_win", "unilateral"}
 
 LLM_EXTRACTION_PROMPT = """You are a neutral geopolitical intelligence analyst converting a news report
-into a strict JSON event for `competition-simulator-world` (schema v1.0).
+into a strict JSON event for `CompetitionSimulatorGeopoliticworld` (schema v1.0).
 
 Return ONLY a single valid JSON object matching these hard constraints:
 1. Required fields: id, date (YYYY-MM-DD), title, level (L1|L2|L3|L4), category,

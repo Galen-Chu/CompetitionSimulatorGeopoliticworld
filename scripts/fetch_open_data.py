@@ -91,7 +91,7 @@ def fetch_wb_latest(country_iso3: str, indicator_code: str, timeout: float = 12.
         f"https://api.worldbank.org/v2/country/{country_iso3}/indicator/{indicator_code}"
         "?format=json&per_page=10&mrv=5"
     )
-    req = urllib.request.Request(url, headers={"User-Agent": "competition-simulator-world/1.2"})
+    req = urllib.request.Request(url, headers={"User-Agent": "CompetitionSimulatorGeopoliticworld/1.3"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
     if not isinstance(payload, list) or len(payload) < 2 or not isinstance(payload[1], list):

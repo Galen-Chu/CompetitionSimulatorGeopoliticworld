@@ -1,4 +1,4 @@
-# Competition Simulator World · 雙極地緣政治競爭模擬架構 (`v1.3`)
+# CompetitionSimulatorGeopoliticworld · 雙極地緣政治競爭模擬架構 (`v1.3`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.6-339933.svg)](package.json)
@@ -34,7 +34,7 @@
 ## 專案架構 · Repository Structure
 
 ```text
-competition-simulator-world/
+CompetitionSimulatorGeopoliticworld/
 ├── packages/core/
 │   ├── src/
 │   │   ├── types.ts            # 完整 TypeScript 資料型別 (Scenario, GroundTruthAnchor, Trigger, VisualLayers...)
