@@ -5,14 +5,17 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  ACTION_CARDS,
   DIMENSIONS,
   LEVEL_CONFIG,
   SimulationSession,
   SwingProxyBot,
   WeakestDimensionBot,
+  buildActionFromCard,
   compareScenarios,
   evaluateClosedLoopTimeline,
   evaluateFullTimeline,
+  evaluateGameOutcome,
   evaluateScenarioAt,
   injectEvent,
   runAutoMatch,
@@ -240,5 +243,46 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     const session = new SimulationSession(usJp, { seed: 1995 });
     const step = session.stepTurn([]);
     assert.ok(step.firedTriggers.includes("TRG_SILICON_SHIFT_ASIA"));
+  });
+
+  it("v1.5 Direction B: Action Cards and Victory/Ending evaluator handle hegemony, collapse, and turn limits", () => {
+    assert.equal(ACTION_CARDS.length, 7);
+    const session = new SimulationSession(gameMod, { seed: 42, daysPerTurn: 45 });
+
+    const act1 = buildActionFromCard("tech_breakthrough", "A", session.getScenario(), 1);
+    const act2 = buildActionFromCard("proxy_courtship", "A", session.getScenario(), 1, "JUP");
+    assert.equal(act2.proxyShifts, undefined);
+    assert.equal(act2.targetProxyIso, "JUP");
+
+    session.stepTurn([act1, act2]);
+    const ongoing = session.evaluateOutcome({ maxTurns: 8, hegemonySpread: 25 });
+    assert.equal(ongoing.isOver, false);
+    assert.equal(ongoing.endingId, "ongoing");
+
+    // Low hegemonySpread threshold triggers decisive Hegemony victory
+    const hegemony = session.evaluateOutcome({ maxTurns: 8, hegemonySpread: 2.0 });
+    assert.equal(hegemony.isOver, true);
+    assert.equal(hegemony.endingId, "hegemony");
+    assert.equal(hegemony.winner, "A");
+
+    // High collapseThreshold triggers Systemic Collapse ending on weaker D6/composite side
+    const snap = session.getSnapshot();
+    const collapse = evaluateGameOutcome(session.getScenario(), snap, 2, {
+      collapseThreshold: snap.totalAbsB + 0.5,
+      hegemonySpread: 50,
+    });
+    assert.equal(collapse.isOver, true);
+    assert.equal(collapse.endingId, "systemic_collapse");
+    assert.equal(collapse.winner, "A");
+
+    // Turn-limit settlement resolves cleanly
+    const turnEnd = evaluateGameOutcome(session.getScenario(), snap, 8, {
+      maxTurns: 8,
+      hegemonySpread: 50,
+      collapseThreshold: 10,
+      coalitionRatio: 1.0,
+    });
+    assert.equal(turnEnd.isOver, true);
+    assert.equal(turnEnd.endingId, "turn_limit_lead");
   });
 });

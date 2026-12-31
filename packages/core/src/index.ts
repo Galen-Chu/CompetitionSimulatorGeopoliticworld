@@ -32,3 +32,16 @@ export type {
   BotDecisionContext,
   BotPolicy,
 } from "./bots.ts";
+export {
+  ACTION_CARDS,
+  buildActionFromCard,
+  evaluateGameOutcome,
+  getActionCard,
+} from "./game_rules.ts";
+export type {
+  ActionCardDefinition,
+  ActionCardId,
+  EndingType,
+  GameOutcome,
+  VictoryConfig,
+} from "./game_rules.ts";
