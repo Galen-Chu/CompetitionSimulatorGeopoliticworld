@@ -45,3 +45,8 @@ export type {
   GameOutcome,
   VictoryConfig,
 } from "./game_rules.ts";
+export {
+  buildBranchScenario,
+  evaluateRegionalBlocs,
+  evaluateScenarioBranches,
+} from "./multipolar.ts";

@@ -135,6 +135,9 @@ export interface ScenarioDefinition {
   groundTruthAnchors?: GroundTruthAnchor[];
   triggers?: ScenarioTrigger[];
   visualLayers?: ScenarioVisualLayers;
+  networkLinks?: ProxyNetworkLink[];
+  regionalBlocs?: RegionalBlocDefinition[];
+  branches?: ScenarioBranch[];
 }
 
 export interface EvaluationOptions {
@@ -169,6 +172,7 @@ export interface ProxySpilloverBreakdown {
 export interface EventBreakdown {
   dims: EventDimensionBreakdown[];
   proxyFeedback: ProxySpilloverBreakdown[];
+  contagionEvents?: ProxyContagionEvent[];
   totA: number;
   totB: number;
 }
@@ -358,5 +362,86 @@ export interface SerializedSessionState {
   firedTriggerIds: string[];
   scenario: ScenarioDefinition;
 }
+
+export type ContagionChannel = "supply_chain" | "security" | "energy" | "finance";
+
+export interface ProxyNetworkLink {
+  from: string;
+  to: string;
+  channel: ContagionChannel;
+  /** Propagation multiplier in (0, 0.6]. */
+  weight: number;
+  label: string;
+}
+
+export interface ProxyContagionEvent {
+  from: string;
+  to: string;
+  toName: string;
+  channel: ContagionChannel;
+  label: string;
+  dSec: number;
+  dEco: number;
+}
+
+export interface RegionalBlocDefinition {
+  id: string;
+  name: string;
+  members: string[];
+  color: string;
+  description?: string;
+}
+
+export interface RegionalBlocMetrics {
+  id: string;
+  name: string;
+  color: string;
+  memberCount: number;
+  members: string[];
+  avgSec: number;
+  avgEco: number;
+  avgComposite: number;
+  avgHedgingTension: number;
+  /** Third-pole strategic autonomy index in [0, 100]. */
+  autonomyIndex: number;
+  stance: "Pro-A" | "Pro-B" | "Strategic Hedging (Third Pole)" | "Balanced";
+}
+
+export interface ScenarioBranch {
+  id: string;
+  name: string;
+  /** Prior scenario probability in (0, 1]. */
+  probability: number;
+  color: string;
+  summary: string;
+  /** Event ID in the base scenario where this future branch forks. */
+  forkFromEventId: string;
+  events: GeopoliticalEvent[];
+}
+
+export interface BranchEvaluationResult {
+  branchId: string;
+  name: string;
+  probability: number;
+  color: string;
+  summary: string;
+  forkFromEventId: string;
+  timeline: PowerSnapshot[];
+  finalSnapshot: PowerSnapshot;
+  finalSpread: number;
+  finalHedgingCount: number;
+  regionalBlocs: RegionalBlocMetrics[];
+}
+
+export interface ScenarioTreeSummary {
+  scenarioId: string;
+  branchCount: number;
+  expectedFinalSpread: number;
+  expectedAbsA: number;
+  expectedAbsB: number;
+  spreadRange: { min: number; max: number };
+  branches: BranchEvaluationResult[];
+}
+
 
 

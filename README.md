@@ -1,32 +1,32 @@
-# CompetitionSimulatorGeopoliticworld · 雙極地緣政治競爭模擬架構 (`v1.5`)
+# CompetitionSimulatorGeopoliticworld · 多極與雙極地緣政治競爭模擬架構 (`v2.0`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.6-339933.svg)](package.json)
 [![Python](https://img.shields.io/badge/Python-%3E%3D3.10-3776ab.svg)](scripts/requirements.txt)
 
-一個**純邏輯與視圖解耦（UI-agnostic）**、可插拔劇本的**雙極大國競爭數據模型與模擬引擎**。
+一個**純邏輯與視圖解耦（UI-agnostic）**、可插拔劇本的**多極／雙極大國競爭數據模型與模擬引擎**。
 
-同時面向兩大應用場景：
-1. **真實世界地緣政治與歷史回測（方向 A）**：追蹤「中美博弈（2022–2026）」、「美蘇冷戰 1.0（1947–1991）」與「美日半導體貿易戰（1980–1995）」，內建免金鑰公開硬數據排程自動更新、新聞結構化草稿工具，以及**跨錨點線上閉環後設校正（冷戰回測 RMSE `-9.41%`、美日半導體戰回測 RMSE `-10.76%`）**。
-2. **可玩策略遊戲模組與跨引擎 SDK（方向 B）**：內建 [`SimulationSession`](packages/core/src/session.ts) 回合狀態機、**7 張行動點（AP）戰略卡牌與多結局勝利條件（[`game_rules.ts`](packages/core/src/game_rules.ts)）**、網頁端 **「大戰略對決模式」**，以及供 Python / Unity / Godot 直接串接的 **JSON-Lines Stdio RPC 橋接器（[`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs)）**。
+同時面向三大應用場景：
+1. **真實世界地緣政治與歷史回測（方向 A）**：追蹤「中美博弈（2022–2030）」、「美蘇冷戰 1.0（1947–1991）」與「美日半導體貿易戰（1980–1995）」，內建免金鑰公開硬數據排程自動更新與**無洩漏閉環後設校正（冷戰 RMSE `-9.41%`、美日 `-10.76%`）**。
+2. **可玩策略遊戲模組與跨引擎 SDK（方向 B）**：內建 [`SimulationSession`](packages/core/src/session.ts) 回合狀態機、**7 張行動點（AP）戰略卡牌與 5 種終局勝利條件（[`game_rules.ts`](packages/core/src/game_rules.ts)）**、網頁端 **「大戰略對決模式」**，以及供 Python / Unity / Godot 串接的 **JSON-Lines Stdio RPC 橋接器（[`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs)）**。
+3. **多極板塊、二階供應鏈傳導與 2026–2030 多分支情境樹（v2.0 方向 C）**：支援歐盟／東協／全球南方 **第三勢力自主指數（`evaluateRegionalBlocs`）**、代理國 **二階供應鏈外溢網路（`networkLinks`）**，以及可一鍵載入對決模式續玩的 **2026–2030 三分支推演樹（基準／科技躍遷／第一島鏈危機）**。
 
-> **English Summary:** A zero-dependency, UI-agnostic bipolar geopolitical rivalry engine & playable strategy game-mod SDK featuring six power dimensions (`D1–D6`), dual-track scoring, dual-axis proxy hedging, walk-forward closed-loop Meta-Calibration (`-9.41%` RMSE on Cold War, `-10.76%` RMSE on US–Japan), quarterly open-data automation, AP-budgeted Playable Turn Mode with victory/ending evaluation, JSON-Lines stdio RPC bridge for Python/Unity/Godot, and a unified 2D Equal Earth + 3D Globe web dashboard (`web/index.html`).
+> **English Summary:** A zero-dependency, UI-agnostic multipolar & bipolar geopolitical rivalry engine and playable strategy game-mod SDK featuring six power dimensions (`D1–D6`), dual-track scoring, dual-axis proxy hedging, 2nd-order supply-chain contagion (`networkLinks`), Third-Pole regional bloc autonomy (`EU`, `ASEAN`, `Global South`), 2026–2030 multi-branch scenario trees, walk-forward closed-loop Meta-Calibration (`-9.41%` / `-10.76%` RMSE), AP-budgeted Playable Turn Mode, JSON-Lines stdio RPC bridge, and a unified 2D Equal Earth + 3D Globe web dashboard (`web/index.html`).
 
 ---
 
 ## 核心特色 · Key Features
 
 - **單一資料來源與統一核心（v1.1 P0）**：
-  - `scripts/build_web.mjs` 使用 Node 22 原生型別剝離將 `packages/core/src/*.ts` 轉譯為瀏覽器 ESM（`web/core/*.js`），並同步 `scenarios/*.json` 與 `manifest.json`，零第三方相依套件。
-  - 網頁面板 [`web/index.html`](web/index.html) 直接載入統一引擎與劇本清單，支援**拖曳／上傳自訂 JSON 劇本**、**一鍵匯出模擬快照**、**閉環回測 RMSE 曲線**、**動態觸發器監控**與**大戰略對決模式**。
-- **六大國力維度（`D1–D6`）與四大壓力測試規則**：
-  - `D1` 前沿科技／太空／生技、`D2` 經濟金融與戰略供應鏈、`D3` 能源／資源／氣候規則、`D4` 軍事與戰略威懾、`D5` 外交與代理版圖、`D6` 內部韌性與社會軟實力（詳見 [`docs/v1_scoring_spec.md`](docs/v1_scoring_spec.md)）。
+  - `scripts/build_web.mjs` 使用 Node 22 原生型別剝離將 `packages/core/src/*.ts` 轉譯為瀏覽器 ESM（`web/core/*.js`，共 25 個匯出 API），並同步 `scenarios/*.json` 與 `manifest.json`，零第三方相依套件。
 - **真實資料管線、季度排程與閉環回測（v1.2–v1.4 方向 A）**：
   - [`evaluateClosedLoopTimeline`](packages/core/src/calibration.ts) 與 [`runBacktestBenchmark`](packages/core/src/calibration.ts)：冷戰（7 錨點）與美日半導體戰（5 錨點）走步前向回測分別降低 RMSE **9.41%** 與 **10.76%**。
   - [`scripts/fetch_open_data.py`](scripts/fetch_open_data.py) ＋ [`.github/workflows/update-anchors.yml`](.github/workflows/update-anchors.yml)：每季自動抓取公開免金鑰 World Bank WDI 指標並發起審查 PR。
 - **可玩大戰略模式與跨引擎橋接 SDK（v1.3–v1.5 方向 B）**：
   - [`game_rules.ts`](packages/core/src/game_rules.ts)：7 張平衡策略卡（每回合 3 AP）與 5 種終局判定（壓倒性霸權、體制崩解、全球同盟圍堵、回合優勢、雙極僵持）。
-  - [`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs) ＋ [`examples/python_bridge_demo.py`](examples/python_bridge_demo.py) ＋ [`docs/game_engine_sdk.md`](docs/game_engine_sdk.md)：零相依跨語言 JSON-Lines RPC 協議，供 Python、Unity C# 與 Godot GDScript 直接呼叫核心引擎。
+  - [`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs) ＋ [`examples/python_bridge_demo.py`](examples/python_bridge_demo.py) ＋ [`docs/game_engine_sdk.md`](docs/game_engine_sdk.md)：零相依跨語言 JSON-Lines RPC 協定，供 Python、Unity C# 與 Godot GDScript 直接呼叫。
+- **多極板塊、二階傳導與 2026–2030 分支推演樹（v2.0 方向 C）**：
+  - [`multipolar.ts`](packages/core/src/multipolar.ts) ＋ [`scripts/run_branches.mjs`](scripts/run_branches.mjs)（`npm run sim:branches`）：同時比較 2026–2030 三條推演路徑的機率期望淨差與相對動量，追蹤 `EU` / `ASEAN` / `GLOBAL_SOUTH` 第三極自主度，並支援在網頁「多極分支」頁籤一鍵「載入續玩」銜接至大戰略對決模式。
 
 ---
 
@@ -36,20 +36,21 @@
 CompetitionSimulatorGeopoliticworld/
 ├── packages/core/
 │   ├── src/
-│   │   ├── types.ts            # 完整 TypeScript 資料型別
-│   │   ├── engine.ts           # 純邏輯 v1.0 評分引擎
+│   │   ├── types.ts            # 完整 TypeScript 資料型別 (含 v2.0 networkLinks / regionalBlocs / branches)
+│   │   ├── engine.ts           # 純邏輯評分引擎 + 二階供應鏈／區域網路傳導
 │   │   ├── calibration.ts      # 後設校正、線上閉環校正與 RMSE 回測
 │   │   ├── comparison.ts       # 跨時代結構對照與餘弦相似度
 │   │   ├── session.ts          # 回合制遊戲模組狀態機 (SimulationSession, 觸發器, undo, save/load)
 │   │   ├── bots.ts             # 策略 AI (SwingProxyBot, WeakestDimensionBot, runAutoMatch)
 │   │   ├── game_rules.ts       # 行動點戰略卡 (ACTION_CARDS) 與多結局勝利判定 (evaluateGameOutcome)
+│   │   ├── multipolar.ts       # 第三勢力板塊自主度與 2026-2030 多分支情境樹引擎
 │   │   └── index.ts            # Barrel export
 │   └── test/
-│       └── engine.test.ts      # Node 22 原生測試套件 (12 項完整測試)
+│       └── engine.test.ts      # Node 22 原生測試套件 (14 項完整測試)
 ├── schemas/
 │   └── scenario.schema.json    # JSON Schema (Draft 2020-12) 劇本驗證規範
 ├── scenarios/
-│   ├── us_cn_2022_2026.json    # 中美博弈 (12 事件 × 37 代理國)
+│   ├── us_cn_2022_2026.json    # 中美博弈 (12 事件 × 37 國 × 8 傳導走廊 × 3 第三極板塊 × 2026-2030 三分支)
 │   ├── cold_war_1947_1991.json # 美蘇冷戰 1.0 (16 事件 × 7 基準錨點)
 │   ├── us_jp_1980_1995.json    # 美日半導體貿易戰 (8 事件 × 5 基準錨點 + 觸發器)
 │   └── game_mod_template.json  # 策略遊戲模組範本 (含 triggers 與 3D visualLayers)
@@ -60,6 +61,7 @@ CompetitionSimulatorGeopoliticworld/
 ├── scripts/
 │   ├── build_web.mjs           # 零依賴編譯 packages/core -> web/core/ 並同步劇本 manifest
 │   ├── engine_bridge.mjs       # 跨語言 JSON-Lines Stdio RPC 橋接器 (Unity/Godot/Python)
+│   ├── run_branches.mjs        # 2026-2030 多分支推演樹與第三極自主度 CLI
 │   ├── validate_scenarios.py   # 驗證所有 scenarios/*.json 規則與參照完整性
 │   ├── calibrate_weights.py    # Python 後設校正 CLI
 │   ├── run_backtest.mjs        # 閉環校正 RMSE / MAE 回測基準 CLI
@@ -67,7 +69,7 @@ CompetitionSimulatorGeopoliticworld/
 │   ├── draft_event.py          # 新聞轉標準事件草稿與 LLM 提示詞生成器
 │   └── run_bot_match.mjs       # AI vs AI 回合制對戰沙盤 CLI
 ├── web/
-│   ├── index.html              # 統一核心版 2D Equal Earth + 3D 地球儀 + 大戰略對決模式
+│   ├── index.html              # 統一核心版 2D Equal Earth + 3D 地球儀 + 大戰略對決 + 多極分支樹
 │   ├── core/                   # 自動同步自 packages/core/src 的瀏覽器 ESM 模組
 │   └── scenarios/              # 自動同步自 scenarios/ 的 JSON 與 manifest.json
 ├── .github/workflows/

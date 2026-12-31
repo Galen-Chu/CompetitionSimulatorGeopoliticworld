@@ -19,6 +19,8 @@ import {
   SwingProxyBot,
   WeakestDimensionBot,
   buildActionFromCard,
+  evaluateRegionalBlocs,
+  evaluateScenarioBranches,
 } from "../packages/core/src/index.ts";
 
 let session = null;
@@ -35,7 +37,7 @@ function handleRequest(req) {
 
   switch (method) {
     case "ping":
-      return { engine: "CompetitionSimulatorGeopoliticworld", version: "1.5.0" };
+      return { engine: "CompetitionSimulatorGeopoliticworld", version: "2.0.0" };
 
     case "list_cards":
       return { cards: ACTION_CARDS };
@@ -117,6 +119,16 @@ function handleRequest(req) {
     case "load": {
       session = SimulationSession.loadState(params.state);
       return { turn: session.getTurn(), snapshot: session.getSnapshot() };
+    }
+
+    case "regional_blocs": {
+      const s = requireSession();
+      return { blocs: evaluateRegionalBlocs(s.getScenario(), s.getSnapshot()) };
+    }
+
+    case "branches": {
+      const s = requireSession();
+      return evaluateScenarioBranches(s.getScenario());
     }
 
     default:

@@ -101,7 +101,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)]">大國博弈戰情儀表板</h1>
-            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v1.5 · Playable Strategy SDK</span>
+            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v2.0 · Multipolar & Mod SDK</span>
           </div>
           <p id="era-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">六大國力維度 × 雙軌計分（絕對／相對）× 代理國安全與經貿雙軸光譜 × 硬數據後設校正</p>
         </div>
@@ -439,11 +439,12 @@
       <!-- Right 4 cols: Tabbed Intelligence Inspector -->
       <aside class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 min-w-0">
         <!-- Tabs -->
-        <div class="grid grid-cols-4 gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)] text-xs">
-          <button id="tab-power" class="tab-btn py-1.5 px-1 rounded-md font-medium transition text-center" data-active="true" onclick="switchRightTab('power')">雙軌國力</button>
-          <button id="tab-events" class="tab-btn py-1.5 px-1 rounded-md font-medium transition text-center" data-active="false" onclick="switchRightTab('events')">事件拆解</button>
-          <button id="tab-calib" class="tab-btn py-1.5 px-1 rounded-md font-medium transition text-center" data-active="false" onclick="switchRightTab('calib')">代理校正</button>
-          <button id="tab-compare" class="tab-btn py-1.5 px-1 rounded-md font-medium transition text-center" data-active="false" onclick="switchRightTab('compare')">冷戰對照</button>
+        <div class="grid grid-cols-5 gap-1 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)] text-[11px]">
+          <button id="tab-power" class="tab-btn py-1.5 px-0.5 rounded-md font-medium transition text-center" data-active="true" onclick="switchRightTab('power')">雙軌國力</button>
+          <button id="tab-events" class="tab-btn py-1.5 px-0.5 rounded-md font-medium transition text-center" data-active="false" onclick="switchRightTab('events')">事件拆解</button>
+          <button id="tab-calib" class="tab-btn py-1.5 px-0.5 rounded-md font-medium transition text-center" data-active="false" onclick="switchRightTab('calib')">代理校正</button>
+          <button id="tab-compare" class="tab-btn py-1.5 px-0.5 rounded-md font-medium transition text-center" data-active="false" onclick="switchRightTab('compare')">冷戰對照</button>
+          <button id="tab-multipolar" class="tab-btn py-1.5 px-0.5 rounded-md font-medium transition text-center" data-active="false" onclick="switchRightTab('multipolar')">多極分支</button>
         </div>
 
         <!-- TAB 1: Dual-Track Power (Hexagonal Radar + Relative Trajectory + Custom Weights) -->
@@ -532,6 +533,11 @@
         <div id="panel-compare" class="hidden space-y-3.5 text-xs">
           <div id="compare-content" class="space-y-3.5"></div>
         </div>
+
+        <!-- TAB 5: v2.0 Multipolar Regional Blocs, 2nd-Order Contagion & 2026-2030 Branch Tree -->
+        <div id="panel-multipolar" class="hidden space-y-3.5 text-xs">
+          <div id="multipolar-content" class="space-y-3.5"></div>
+        </div>
       </aside>
     </main>
   </div>
@@ -618,7 +624,10 @@ import {
   SwingProxyBot,
   WeakestDimensionBot,
   buildActionFromCard,
+  buildBranchScenario,
   evaluateGameOutcome,
+  evaluateRegionalBlocs,
+  evaluateScenarioBranches,
   evaluateScenarioAt,
   evaluateTriggerCondition,
   runBacktestBenchmark,
@@ -829,6 +838,7 @@ function renderAll() {
   renderBacktestCard(era);
   renderTriggersCard(era, snap);
   renderColdWarComparison();
+  renderMultipolarPanel(era, snap);
 }
 
 function renderMapOverlays(snap, showCP, showTension) {
@@ -1132,6 +1142,15 @@ function renderEventDetail(snap) {
       <tbody>${dimRows}</tbody>
     </table>
     ${proxyRows}
+    ${(snap.breakdown.contagionEvents && snap.breakdown.contagionEvents.length) ? `
+    <div class="pt-2 border-t border-[var(--border)] space-y-1">
+      <div class="font-medium text-[var(--foreground)]">二階供應鏈／區域傳導（v2.0 網路外溢）：</div>
+      ${snap.breakdown.contagionEvents.map(ce => `
+        <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-1 text-[11px]">
+          <span class="font-medium">${ce.from} → ${ce.toName} <span class="text-[var(--muted-foreground)]">(${ce.label})</span></span>
+          <span class="font-mono text-[var(--muted-foreground)]">安全 ${ce.dSec >= 0 ? '+' : ''}${ce.dSec.toFixed(1)} · 經貿 ${ce.dEco >= 0 ? '+' : ''}${ce.dEco.toFixed(1)}</span>
+        </div>`).join("")}
+    </div>` : ""}
 
     <!-- Multi-Perspective Anti-Bias Cards -->
     <div class="space-y-1.5">
@@ -1396,6 +1415,138 @@ function renderTriggersCard(era, snap) {
   }).join("");
 }
 
+function loadBranchIntoPlayable(branchId) {
+  const era = ERA_DATA[state.era];
+  if (!era || !era.branches) return;
+  try {
+    const materialized = buildBranchScenario(era, branchId);
+    registerScenario(materialized, true);
+    if (!gameMode.open) togglePlayableDeck();
+    showToast(`已載入推演分支：${materialized.name}（可直接於對決模式續玩）`);
+  } catch (err) {
+    showToast(`載入分支失敗：${err.message}`, true);
+  }
+}
+
+function renderMultipolarPanel(era, snap) {
+  const el = document.getElementById("multipolar-content");
+  if (!el) return;
+
+  const blocs = evaluateRegionalBlocs(era, snap);
+  const tree = evaluateScenarioBranches(era, { dimensionWeights: state.weights });
+  const links = era.networkLinks || [];
+
+  // 1. Branch Tree Section
+  let branchHtml = "";
+  if (tree.branchCount > 0) {
+    const W = 320, H = 122, padL = 30, padR = 14, padT = 14, padB = 22;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const allSpreads = tree.branches.flatMap((b) => b.timeline.map((s) => s.totalAbsA - s.totalAbsB));
+    const minS = Math.floor(Math.min(...allSpreads) - 1);
+    const maxS = Math.ceil(Math.max(...allSpreads) + 1);
+    const spanS = Math.max(1, maxS - minS);
+    const maxLen = Math.max(...tree.branches.map((b) => b.timeline.length));
+    const xAt = (i, len) => padL + (len <= 1 ? plotW / 2 : (i / (maxLen - 1)) * plotW);
+    const yAt = (v) => padT + (1 - (v - minS) / spanS) * plotH;
+
+    const paths = tree.branches.map((b) => {
+      const d = b.timeline
+        .map((s, i) => `${i === 0 ? "M" : "L"}${xAt(i, b.timeline.length).toFixed(1)},${yAt(s.totalAbsA - s.totalAbsB).toFixed(1)}`)
+        .join(" ");
+      const last = b.timeline[b.timeline.length - 1];
+      const lx = xAt(b.timeline.length - 1, b.timeline.length).toFixed(1);
+      const ly = yAt(last.totalAbsA - last.totalAbsB).toFixed(1);
+      return `<path d="${d}" fill="none" stroke="${b.color}" stroke-width="2" />
+              <circle cx="${lx}" cy="${ly}" r="3.2" fill="${b.color}"><title>${b.name}: 淨差 ${(b.finalSpread >= 0 ? '+' : '') + b.finalSpread.toFixed(2)}</title></circle>`;
+    }).join("");
+
+    const forkIdx = Math.max(0, era.events.findIndex((e) => e.id === tree.branches[0].forkFromEventId));
+    const forkX = xAt(forkIdx, maxLen).toFixed(1);
+
+    const branchCards = tree.branches.map((b) => `
+      <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${b.color}"></span>${b.name}
+          </span>
+          <button onclick="loadBranchIntoPlayable('${b.branchId}')" class="px-2 py-0.5 rounded border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--accent)] whitespace-nowrap">載入續玩 →</button>
+        </div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">${b.summary}</div>
+        <div class="font-mono text-[11px] flex flex-wrap gap-3 text-[var(--muted-foreground)]">
+          <span>終點淨差 <strong class="text-[var(--foreground)]">${b.finalSpread >= 0 ? '+' : ''}${b.finalSpread.toFixed(2)}</strong></span>
+          <span>對沖國 <strong class="text-[var(--foreground)]">${b.finalHedgingCount}</strong></span>
+          <span>相對動量 A:${b.finalSnapshot.relIdxA.toFixed(1)} / B:${b.finalSnapshot.relIdxB.toFixed(1)}</span>
+        </div>
+      </div>`).join("");
+
+    branchHtml = `
+      <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-[var(--foreground)]">2026–2030 多分支情境推演樹</span>
+          <span class="font-mono text-[var(--muted-foreground)]">期望淨差 ${tree.expectedFinalSpread >= 0 ? '+' : ''}${tree.expectedFinalSpread.toFixed(2)}</span>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto block">
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="var(--border)" />
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="var(--border)" />
+          <line x1="${forkX}" y1="${padT}" x2="${forkX}" y2="${H - padB}" stroke="var(--muted-foreground)" stroke-dasharray="3 3" opacity="0.55" />
+          <text x="${forkX}" y="${H - 5}" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5" font-family="monospace">分岔點(2026)</text>
+          <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" fill="var(--muted-foreground)" font-size="8.5" font-family="monospace">+${maxS}</text>
+          <text x="${padL - 4}" y="${H - padB}" text-anchor="end" fill="var(--muted-foreground)" font-size="8.5" font-family="monospace">${minS}</text>
+          ${paths}
+        </svg>
+        <div class="text-[11px] font-mono text-[var(--muted-foreground)]">
+          2030 期望值：A ${tree.expectedAbsA.toFixed(1)} vs B ${tree.expectedAbsB.toFixed(1)} · 區間 [${tree.spreadRange.min.toFixed(1)}, ${tree.spreadRange.max.toFixed(1)}]
+        </div>
+      </div>
+      <div class="space-y-2">${branchCards}</div>`;
+  } else {
+    const shortcut = ERA_DATA["us_cn_2022_2026"]
+      ? `<button onclick="setEra('us_cn_2022_2026');switchRightTab('multipolar')" class="mt-1.5 px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)]">切換至「中美博弈」檢視 2026–2030 三分支推演樹 →</button>`
+      : "";
+    branchHtml = `<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">
+      <div>目前劇本未定義 <code>branches</code> 未來推演分支。</div>${shortcut}
+    </div>`;
+  }
+
+  // 2. Third-Pole Regional Blocs Section
+  const blocHtml = blocs.length > 0
+    ? `<div class="space-y-2 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold text-[var(--foreground)]">第三勢力區域板塊自主度（Third-Pole Blocs）</div>
+        ${blocs.map((b) => `
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-[var(--foreground)] flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${b.color}"></span>${b.name}</span>
+              <span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-[var(--card)] border border-[var(--border)]">${b.stance}</span>
+            </div>
+            <div class="flex items-center justify-between font-mono text-[11px] text-[var(--muted-foreground)]">
+              <span>戰略自主指數 <strong class="text-[var(--foreground)]">${b.autonomyIndex.toFixed(0)} / 100</strong></span>
+              <span>安全 ${b.avgSec >= 0 ? '+' : ''}${b.avgSec.toFixed(0)} · 經貿 ${b.avgEco >= 0 ? '+' : ''}${b.avgEco.toFixed(0)} · 張力 ${b.avgHedgingTension.toFixed(0)}</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-[var(--card)] overflow-hidden border border-[var(--border)]">
+              <div class="h-full rounded-full" style="width:${b.autonomyIndex}%;background:${b.color}"></div>
+            </div>
+          </div>`).join("")}
+      </div>`
+    : "";
+
+  // 3. Second-Order Contagion Corridors Section
+  const linksHtml = links.length > 0
+    ? `<div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+        <div class="font-semibold text-[var(--foreground)]">二階供應鏈與地緣傳導走廊（${links.length} 條）</div>
+        <div class="space-y-1">
+          ${links.map((lk) => `
+            <div class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2 text-[11px]">
+              <span><strong class="font-mono">${lk.from} → ${lk.to}</strong> · ${lk.label}</span>
+              <span class="font-mono text-[var(--muted-foreground)]">${Math.round(lk.weight * 100)}%</span>
+            </div>`).join("")}
+        </div>
+      </div>`
+    : "";
+
+  el.innerHTML = branchHtml + blocHtml + linksHtml;
+}
+
 function renderWeightSliders() {
   document.getElementById("weight-sliders").innerHTML = DIMS.map(d => `
     <div class="space-y-0.5">
@@ -1462,7 +1613,7 @@ function setTrajMode(mode) {
 
 function switchRightTab(tab) {
   state.rightTab = tab;
-  ["power", "events", "calib", "compare"].forEach(t => {
+  ["power", "events", "calib", "compare", "multipolar"].forEach(t => {
     document.getElementById(`tab-${t}`).dataset.active = t === tab;
     document.getElementById(`panel-${t}`).classList.toggle("hidden", t !== tab);
   });
@@ -2996,6 +3147,7 @@ Object.assign(window, {
   savePlayableSession,
   loadPlayableSession,
   renderPlayableDeck,
+  loadBranchIntoPlayable,
   toggleTheme,
   renderAll,
 });

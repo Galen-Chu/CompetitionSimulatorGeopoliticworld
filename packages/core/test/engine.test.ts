@@ -12,11 +12,14 @@ import {
   SwingProxyBot,
   WeakestDimensionBot,
   buildActionFromCard,
+  buildBranchScenario,
   compareScenarios,
   evaluateClosedLoopTimeline,
   evaluateFullTimeline,
   evaluateGameOutcome,
+  evaluateRegionalBlocs,
   evaluateScenarioAt,
+  evaluateScenarioBranches,
   injectEvent,
   runAutoMatch,
   runBacktestBenchmark,
@@ -284,5 +287,43 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     });
     assert.equal(turnEnd.isOver, true);
     assert.equal(turnEnd.endingId, "turn_limit_lead");
+  });
+
+  it("v2.0 Direction C: propagates 2nd-order supply-chain contagion without double-counting direct shifts", () => {
+    // E02 directly shifts NLD (+8,+12) and JPN (+5,+10); NLD -> TWN link should trigger 2nd-order contagion to TWN
+    const e02Snap = evaluateScenarioAt(usCn, 1);
+    assert.equal(e02Snap.event.id, "E02");
+    assert.ok(e02Snap.breakdown.contagionEvents && e02Snap.breakdown.contagionEvents.length >= 1);
+    const nldToTwn = e02Snap.breakdown.contagionEvents.find(
+      (c) => c.from === "NLD" && c.to === "TWN"
+    );
+    assert.ok(nldToTwn);
+    assert.ok(nldToTwn.dEco > 0);
+  });
+
+  it("v2.0 Direction C: evaluates Third-Pole Regional Blocs and 2026-2030 Multi-Branch Scenario Tree", () => {
+    const latest = evaluateScenarioAt(usCn, usCn.events.length - 1);
+    const blocs = evaluateRegionalBlocs(usCn, latest);
+    assert.equal(blocs.length, 3);
+    const asean = blocs.find((b) => b.id === "ASEAN");
+    assert.ok(asean);
+    assert.equal(asean.stance, "Strategic Hedging (Third Pole)");
+    assert.ok(asean.autonomyIndex >= 70);
+
+    const tree = evaluateScenarioBranches(usCn);
+    assert.equal(tree.branchCount, 3);
+    assert.ok(tree.spreadRange.max > tree.spreadRange.min);
+
+    // Crisis branch reflects genuine lose-lose shock on both relative momentum indices
+    const crisis = tree.branches.find((b) => b.branchId === "strait_chokepoint_crisis");
+    assert.ok(crisis);
+    assert.ok(crisis.finalSnapshot.relIdxA < 100 && crisis.finalSnapshot.relIdxB < 100);
+
+    // Materialized branch integrates seamlessly with Direction B SimulationSession
+    const branchScenario = buildBranchScenario(usCn, "ai_quantum_leap");
+    assert.equal(branchScenario.events.length, usCn.events.length + 3);
+    const branchSession = new SimulationSession(branchScenario, { seed: 2030 });
+    const res = branchSession.stepTurn([]);
+    assert.equal(res.turn, 1);
   });
 });

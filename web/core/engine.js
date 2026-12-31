@@ -109,7 +109,13 @@ export function evaluateScenarioAt(
     }
     const effFactor = decay * absRetention;
 
-    const evBreak                 = { dims: [], proxyFeedback: [], totA: 0, totB: 0 };
+    const evBreak                 = {
+      dims: [],
+      proxyFeedback: [],
+      contagionEvents: [],
+      totA: 0,
+      totB: 0,
+    };
 
     // Direct dimension impacts
     for (const imp of ev.impacts) {
@@ -143,6 +149,7 @@ export function evaluateScenarioAt(
     }
 
     // Fix 3: Single-channel proxy country dual-axis shifts & leverage feedback
+    const directShiftedIsos = new Set((ev.proxyShifts ?? []).map((ps) => ps.iso));
     for (const ps of ev.proxyShifts ?? []) {
       const p = proxies[ps.iso];
       if (!p) continue;
@@ -182,6 +189,54 @@ export function evaluateScenarioAt(
           dComp,
           fbDims,
         });
+      }
+    }
+
+    // v2.0 Direction C: Second-order supply-chain / geopolitical contagion network
+    const links = scenario.networkLinks ?? [];
+    if (links.length > 0 && (ev.proxyShifts ?? []).length > 0) {
+      for (const ps of ev.proxyShifts ?? []) {
+        for (const link of links) {
+          if (link.from !== ps.iso || directShiftedIsos.has(link.to)) continue;
+          const target = proxies[link.to];
+          if (!target || target.core) continue;
+
+          const isSecChannel = link.channel === "security";
+          const dSec2 = Number((ps.dSec * link.weight * (isSecChannel ? 1.0 : 0.35)).toFixed(2));
+          const dEco2 = Number((ps.dEco * link.weight * (isSecChannel ? 0.35 : 1.0)).toFixed(2));
+          if (Math.abs(dSec2) < 0.25 && Math.abs(dEco2) < 0.25) continue;
+
+          target.a_sec = clamp(target.a_sec + dSec2, -100, 100);
+          target.a_eco = clamp(target.a_eco + dEco2, -100, 100);
+          target.composite = 0.5 * (target.a_sec + target.a_eco);
+          target.hedgingTension = Math.abs(target.a_sec - target.a_eco);
+
+          const dComp2 = 0.5 * dSec2 + 0.5 * dEco2;
+          for (const dimId of DIMENSION_IDS) {
+            const L = target.lev[dimId] ?? 0;
+            if (L > 0 && dComp2 !== 0) {
+              const spill2 = dComp2 * L * leverageScale * 0.5;
+              relDeltaA[dimId] += spill2 * effFactor;
+              relDeltaB[dimId] -= spill2 * effFactor;
+              const fA = saturationFactor(absA[dimId], spill2 > 0 ? 1 : -1);
+              const fB = saturationFactor(absB[dimId], spill2 > 0 ? -1 : 1);
+              absA[dimId] = clamp(absA[dimId] + spill2 * fA * effFactor, 5, 99);
+              absB[dimId] = clamp(absB[dimId] - spill2 * fB * effFactor, 5, 99);
+            }
+          }
+
+          if (i === clampedIdx) {
+            evBreak.contagionEvents?.push({
+              from: link.from,
+              to: link.to,
+              toName: target.name,
+              channel: link.channel,
+              label: link.label,
+              dSec: dSec2,
+              dEco: dEco2,
+            });
+          }
+        }
       }
     }
 
