@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "1.1.0",
+  "scenarios": [
+    {
+      "id": "us_cn_2022_2026",
+      "name": "中美博弈 (2022–2026)",
+      "description": "2022–2026 US-China strategic rivalry benchmark covering semiconductors, space constellations, supply chains, dual-axis proxy hedging, media cognitive warfare, and climate/disaster resilience.",
+      "file": "./scenarios/us_cn_2022_2026.json",
+      "sideA": {
+        "iso": "USA",
+        "name": "美國",
+        "short": "美",
+        "color": "#2563eb"
+      },
+      "sideB": {
+        "iso": "CHN",
+        "name": "中國",
+        "short": "中",
+        "color": "#dc2626"
+      },
+      "eventCount": 12,
+      "proxyCount": 37
+    },
+    {
+      "id": "cold_war_1947_1991",
+      "name": "美蘇冷戰校準 (1947–1991)",
+      "description": "1947–1991 US-USSR Cold War 1.0 historical benchmark across 5 stages and 16 milestone events, including space race, Sino-Soviet split, oil shocks, SDI/CoCom, Chernobyl, and USSR dissolution.",
+      "file": "./scenarios/cold_war_1947_1991.json",
+      "sideA": {
+        "iso": "USA",
+        "name": "美國",
+        "short": "美",
+        "color": "#2563eb"
+      },
+      "sideB": {
+        "iso": "RUS",
+        "name": "蘇聯",
+        "short": "蘇",
+        "color": "#b91c1c"
+      },
+      "eventCount": 16,
+      "proxyCount": 37
+    },
+    {
+      "id": "game_mod_template",
+      "name": "Starlight Frontier: Sol Federation vs. Outer Rim Syndicate (Game Mod Template)",
+      "description": "Minimal, self-contained template demonstrating how strategy game modders can plug fictional factions, custom proxy nodes, dual-axis hedging, and meta-calibration into the v1.0 Bipolar Geopolitics Engine.",
+      "file": "./scenarios/game_mod_template.json",
+      "sideA": {
+        "iso": "SOL",
+        "name": "Sol Federation",
+        "short": "SOL",
+        "color": "#2563eb"
+      },
+      "sideB": {
+        "iso": "SYN",
+        "name": "Outer Rim Syndicate",
+        "short": "SYN",
+        "color": "#dc2626"
+      },
+      "eventCount": 3,
+      "proxyCount": 6
+    }
+  ]
+}

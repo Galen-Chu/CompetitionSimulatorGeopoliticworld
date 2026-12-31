@@ -83,6 +83,16 @@
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <!-- Drag-and-Drop Custom JSON Mod Overlay -->
+  <div id="drop-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-none">
+    <div class="border-2 border-dashed border-blue-400 rounded-2xl px-8 py-10 text-center bg-[var(--card)] max-w-md space-y-2 shadow-2xl">
+      <div class="text-lg font-semibold text-[var(--foreground)]">放開以載入自訂劇本 JSON</div>
+      <div class="text-xs text-[var(--muted-foreground)]">支援符合 schemas/scenario.schema.json 的真實歷史劇本或策略遊戲模組</div>
+    </div>
+  </div>
+  <!-- Floating Status Toast -->
+  <div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 max-w-sm px-3.5 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--foreground)] shadow-xl"></div>
+
   <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
 
     <!-- Header & Primary Controls -->
@@ -91,15 +101,14 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)]">大國博弈戰情儀表板</h1>
-            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v1.0</span>
+            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v1.1 · Unified Core</span>
           </div>
           <p id="era-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">六大國力維度 × 雙軌計分（絕對／相對）× 代理國安全與經貿雙軸光譜 × 硬數據後設校正</p>
         </div>
 
-        <!-- Era Switcher -->
-        <div class="flex items-center gap-1.5 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
-          <button id="btn-era-uscn" class="seg-btn text-xs font-medium px-3 py-1.5 rounded-md border border-transparent transition" data-active="true" onclick="setEra('us_cn')">中美博弈 (2022–2026)</button>
-          <button id="btn-era-cw" class="seg-btn text-xs font-medium px-3 py-1.5 rounded-md border border-transparent transition" data-active="false" onclick="setEra('cold_war')">美蘇冷戰對照 (1947–1991)</button>
+        <!-- Dynamic Scenario Switcher (Loaded from scenarios/*.json + Custom Mod Uploads) -->
+        <div id="scenario-switcher" class="flex flex-wrap items-center gap-1.5 bg-[var(--background)] p-1 rounded-lg border border-[var(--border)]">
+          <span class="text-xs text-[var(--muted-foreground)] px-2 py-1">載入劇本中...</span>
         </div>
       </div>
 
@@ -121,6 +130,11 @@
             <span>關鍵航道與島鏈</span>
           </label>
           <button onclick="openSimulator()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition">+ 模擬突發新聞</button>
+          <label class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition cursor-pointer" title="載入自訂 JSON 劇本或遊戲模組（亦支援直接拖曳 JSON 檔至視窗）">
+            匯入劇本 JSON
+            <input id="mod-file-input" type="file" accept=".json,application/json" class="hidden" onchange="handleModFileUpload(event)" />
+          </label>
+          <button onclick="exportSnapshotJson()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition" title="將目前劇本狀態、六維分數與代理國光譜匯出為 JSON 快照">匯出快照</button>
           <button id="btn-theme-toggle" onclick="toggleTheme()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition" title="切換亮色／暗色主題">☀ / ☾</button>
         </div>
       </div>
@@ -525,7 +539,16 @@
     </div>
   </div>
 
-<script>
+<script type="module">
+import {
+  DIMENSIONS,
+  LEVEL_CONFIG,
+  evaluateScenarioAt,
+  runMetaCalibration,
+  compareScenarios,
+  injectEvent,
+} from "./core/index.js";
+
 // ============================================================================
 // 1. EQUAL EARTH (2018) EQUAL-AREA SVG WORLD GEOMETRY (177 countries, 36 interactive)
 // ============================================================================
@@ -541,616 +564,24 @@ const CHOKEPOINTS = [
   { id: "CP_PANAMA", name: "巴拿馬運河", xy: [288.2, 217.4] }
 ];
 
-const DIMS = [
-  { id: "D1", short: "科技太空生技", name: "D1 前沿科技、太空與生技" },
-  { id: "D2", short: "經濟供應鏈", name: "D2 經濟金融與戰略供應鏈" },
-  { id: "D3", short: "能源資源氣候", name: "D3 能源、資源與氣候規則" },
-  { id: "D4", short: "軍事與威懾", name: "D4 軍事與戰略威懾" },
-  { id: "D5", short: "外交代理版圖", name: "D5 外交與代理版圖" },
-  { id: "D6", short: "韌性與軟實力", name: "D6 內部韌性與社會軟實力" }
-];
-
-const LEVEL_CFG = {
-  L1: { S: 0.3, hl: 7, label: "L1 敘事表態" },
-  L2: { S: 1.2, hl: 45, label: "L2 戰術摩擦" },
-  L3: { S: 3.0, hl: 270, label: "L3 制度里程碑" },
-  L4: { S: 7.0, hl: 1800, label: "L4 歷史轉折" }
-};
+const DIMS = DIMENSIONS;
+const LEVEL_CFG = Object.fromEntries(
+  Object.entries(LEVEL_CONFIG).map(([k, v]) => [k, { ...v, hl: v.halfLifeDays }])
+);
 
 // ============================================================================
-// 2. CURATED ERA DATASETS (US-CHINA 2022–2026 & COLD WAR 1947–1991)
+// 2. DYNAMIC SCENARIO REGISTRY (LOADED FROM ./scenarios/manifest.json + MODS)
 // ============================================================================
-const ERA_DATA = {
-  us_cn: {
-    name: "中美博弈 (2022–2026)",
-    sideA: { iso: "USA", name: "美國", short: "美", color: "#2563eb" },
-    sideB: { iso: "CHN", name: "中國", short: "中", color: "#dc2626" },
-    defaultCountry: "PHL",
-    baseScores: {
-      A: { D1: 87.5, D2: 82.0, D3: 79.0, D4: 89.5, D5: 82.5, D6: 77.5 },
-      B: { D1: 75.5, D2: 83.5, D3: 77.0, D4: 73.0, D5: 70.0, D6: 73.0 }
-    },
-    proxies: {
-      USA: { name: "美國", region: "北美主體", a_sec: 100, a_eco: 100, core: "A", lev: { D1:0, D2:0, D3:0, D4:0, D5:0, D6:0 } },
-      CHN: { name: "中國", region: "東亞主體", a_sec: -100, a_eco: -100, core: "B", lev: { D1:0, D2:0, D3:0, D4:0, D5:0, D6:0 } },
-      TWN: { name: "台灣", region: "第一島鏈／先進晶片核心", a_sec: 86, a_eco: 22, lev: { D1:0.045, D2:0.025, D3:0.005, D4:0.035, D5:0.025, D6:0.01 } },
-      JPN: { name: "日本", region: "第一島鏈／東北亞", a_sec: 88, a_eco: 35, lev: { D1:0.025, D2:0.025, D3:0.01, D4:0.035, D5:0.03, D6:0.01 } },
-      KOR: { name: "南韓", region: "東北亞", a_sec: 76, a_eco: -12, lev: { D1:0.025, D2:0.02, D3:0.005, D4:0.02, D5:0.02, D6:0.01 } },
-      PRK: { name: "北韓", region: "東北亞", a_sec: -88, a_eco: -92, lev: { D1:0.002, D2:0.002, D3:0.002, D4:0.018, D5:0.01, D6:0.002 } },
-      PHL: { name: "菲律賓", region: "第一島鏈／南海", a_sec: 35, a_eco: -25, lev: { D1:0.002, D2:0.008, D3:0.005, D4:0.025, D5:0.03, D6:0.005 } },
-      VNM: { name: "越南", region: "東南亞／南海", a_sec: 12, a_eco: -32, lev: { D1:0.005, D2:0.018, D3:0.005, D4:0.015, D5:0.018, D6:0.005 } },
-      SGP: { name: "新加坡", region: "麻六甲航道／金融節點", a_sec: 58, a_eco: -18, lev: { D1:0.01, D2:0.022, D3:0.01, D4:0.02, D5:0.02, D6:0.01 } },
-      MYS: { name: "馬來西亞", region: "東南亞／封測供應鏈", a_sec: 8, a_eco: -40, lev: { D1:0.01, D2:0.015, D3:0.01, D4:0.012, D5:0.015, D6:0.005 } },
-      IDN: { name: "印尼", region: "東南亞／關鍵鎳礦", a_sec: 10, a_eco: -48, lev: { D1:0.003, D2:0.015, D3:0.022, D4:0.015, D5:0.02, D6:0.005 } },
-      THA: { name: "泰國", region: "東南亞", a_sec: 22, a_eco: -35, lev: { D1:0.002, D2:0.012, D3:0.005, D4:0.01, D5:0.012, D6:0.005 } },
-      KHM: { name: "柬埔寨", region: "東南亞", a_sec: -72, a_eco: -80, lev: { D1:0, D2:0.004, D3:0.002, D4:0.012, D5:0.01, D6:0.002 } },
-      IND: { name: "印度", region: "南亞／印太平衡者", a_sec: 42, a_eco: -15, lev: { D1:0.015, D2:0.025, D3:0.015, D4:0.025, D5:0.035, D6:0.015 } },
-      PAK: { name: "巴基斯坦", region: "南亞／中巴走廊", a_sec: -68, a_eco: -75, lev: { D1:0.002, D2:0.008, D3:0.008, D4:0.018, D5:0.015, D6:0.003 } },
-      RUS: { name: "俄羅斯", region: "歐亞大陸核心", a_sec: -82, a_eco: -76, lev: { D1:0.01, D2:0.015, D3:0.035, D4:0.04, D5:0.03, D6:0.01 } },
-      KAZ: { name: "哈薩克", region: "中亞陸運走廊", a_sec: -35, a_eco: -52, lev: { D1:0.002, D2:0.012, D3:0.02, D4:0.01, D5:0.012, D6:0.002 } },
-      IRN: { name: "伊朗", region: "中東／荷姆茲海峽", a_sec: -80, a_eco: -78, lev: { D1:0.003, D2:0.008, D3:0.028, D4:0.022, D5:0.018, D6:0.005 } },
-      SAU: { name: "沙烏地阿拉伯", region: "中東能源定價節點", a_sec: 48, a_eco: -28, lev: { D1:0.005, D2:0.02, D3:0.04, D4:0.018, D5:0.028, D6:0.008 } },
-      ARE: { name: "阿聯", region: "中東金融／AI算力節點", a_sec: 52, a_eco: -18, lev: { D1:0.012, D2:0.018, D3:0.025, D4:0.012, D5:0.018, D6:0.008 } },
-      ISR: { name: "以色列", region: "中東科技／安全盟友", a_sec: 90, a_eco: 55, lev: { D1:0.02, D2:0.01, D3:0.005, D4:0.025, D5:0.02, D6:0.01 } },
-      EGY: { name: "埃及", region: "蘇伊士運河節點", a_sec: 28, a_eco: -22, lev: { D1:0.002, D2:0.015, D3:0.01, D4:0.018, D5:0.015, D6:0.005 } },
-      TUR: { name: "土耳其", region: "歐亞黑海樞紐", a_sec: 30, a_eco: -18, lev: { D1:0.005, D2:0.012, D3:0.01, D4:0.022, D5:0.02, D6:0.008 } },
-      GBR: { name: "英國", region: "AUKUS／大西洋", a_sec: 92, a_eco: 65, lev: { D1:0.02, D2:0.022, D3:0.01, D4:0.028, D5:0.028, D6:0.02 } },
-      DEU: { name: "德國", region: "歐盟製造核心", a_sec: 72, a_eco: 8, lev: { D1:0.02, D2:0.03, D3:0.018, D4:0.02, D5:0.028, D6:0.015 } },
-      FRA: { name: "法國", region: "歐盟戰略自主", a_sec: 68, a_eco: 20, lev: { D1:0.018, D2:0.02, D3:0.015, D4:0.025, D5:0.028, D6:0.018 } },
-      NLD: { name: "荷蘭", region: "EUV光刻機瓶頸節點", a_sec: 78, a_eco: 28, lev: { D1:0.04, D2:0.02, D3:0.008, D4:0.012, D5:0.015, D6:0.008 } },
-      POL: { name: "波蘭", region: "北約東翼", a_sec: 88, a_eco: 45, lev: { D1:0.005, D2:0.01, D3:0.008, D4:0.022, D5:0.018, D6:0.005 } },
-      UKR: { name: "烏克蘭", region: "東歐衝突前線", a_sec: 85, a_eco: 50, lev: { D1:0.005, D2:0.008, D3:0.01, D4:0.028, D5:0.022, D6:0.01 } },
-      CAN: { name: "加拿大", region: "北美五眼聯盟", a_sec: 90, a_eco: 78, lev: { D1:0.012, D2:0.022, D3:0.022, D4:0.018, D5:0.02, D6:0.012 } },
-      MEX: { name: "墨西哥", region: "北美近岸外包樞紐", a_sec: 55, a_eco: 48, lev: { D1:0.005, D2:0.028, D3:0.01, D4:0.01, D5:0.015, D6:0.008 } },
-      CUB: { name: "古巴", region: "加勒比海", a_sec: -75, a_eco: -78, lev: { D1:0, D2:0.003, D3:0.003, D4:0.012, D5:0.01, D6:0.002 } },
-      PAN: { name: "巴拿馬", region: "巴拿馬運河節點", a_sec: 48, a_eco: -12, lev: { D1:0.002, D2:0.022, D3:0.01, D4:0.022, D5:0.015, D6:0.004 } },
-      BRA: { name: "巴西", region: "拉美資源與糧食大國", a_sec: 8, a_eco: -52, lev: { D1:0.005, D2:0.02, D3:0.025, D4:0.01, D5:0.025, D6:0.008 } },
-      AUS: { name: "澳洲", region: "AUKUS／南太資源", a_sec: 90, a_eco: 18, lev: { D1:0.01, D2:0.018, D3:0.025, D4:0.028, D5:0.025, D6:0.012 } },
-      ZAF: { name: "南非", region: "金磚／好望角航道", a_sec: -15, a_eco: -48, lev: { D1:0.003, D2:0.01, D3:0.018, D4:0.01, D5:0.018, D6:0.005 } },
-      AFG: { name: "阿富汗", region: "中亞緩衝帶", a_sec: -45, a_eco: -58, lev: { D1:0, D2:0.003, D3:0.008, D4:0.01, D5:0.008, D6:0.002 } }
-    },
-    events: [
-      {
-        id: "E01", date: "2022-08-09", title: "美國《晶片與科學法案》簽署與台海聯合軍演常態化",
-        level: "L3", category: "industrial_policy", regime: "zero_sum", mag: 1.4, cred: 1.0,
-        origin: "USA", arcs: ["TWN", "CHN", "JPN"],
-        impacts: [
-          { dim: "D1", gamma: 0.45, dirA: 1, sigA: 0.85, dirB: -1, sigB: 0.70 },
-          { dim: "D2", gamma: 0.30, dirA: 1, sigA: 0.60, dirB: -1, sigB: 0.55 },
-          { dim: "D4", gamma: 0.25, dirA: -1, sigA: 0.45, dirB: 1, sigB: 0.75 }
-        ],
-        proxyShifts: [{ iso: "TWN", dSec: 4, dEco: 6 }],
-        perspectives: {
-          a: "美方視角：透過 527 億美元補貼重塑本土先進晶圓產能，降低對第一島鏈單點風險依賴。",
-          b: "中方視角：透過圍台實彈軍演建立台海新常態，測試美方在第一島鏈的威懾紅線。",
-          n: "客觀拆解：美國強化長期科技供應鏈安全，但中國同步提升台海灰色地帶軍事施壓常態化。"
-        },
-        sources: ["White House", "CSIS", "Reuters"]
-      },
-      {
-        id: "E02", date: "2023-01-28", title: "美荷日擴大先進半導體與光刻機出口管制 (M1)",
-        level: "L3", category: "export_control_sanction", regime: "zero_sum", mag: 1.5, cred: 1.0,
-        origin: "NLD", arcs: ["USA", "CHN", "JPN", "TWN"],
-        impacts: [
-          { dim: "D1", gamma: 0.60, dirA: 1, sigA: 0.75, dirB: -1, sigB: 1.00 },
-          { dim: "D2", gamma: 0.40, dirA: -1, sigA: 0.30, dirB: -1, sigB: 0.90 }
-        ],
-        proxyShifts: [{ iso: "NLD", dSec: 8, dEco: 12 }, { iso: "JPN", dSec: 5, dEco: 10 }],
-        perspectives: {
-          a: "美方視角：成功說服荷日兩大設備樞紐加入管制，鎖死中國先進製程與高階 AI 晶片擴產瓶頸。",
-          b: "中方視角：加速光刻與成熟製程國產替代，但短期先進算力取得成本大幅上升。",
-          n: "客觀拆解：D1 科技拉開差距，但 D2 呈輕微雙輸（美荷日設備商同步承受中國市場營收損失），外交效果透過荷日代理位移單一管道計入。"
-        },
-        sources: ["Bloomberg", "Nikkei Asia", "CSIS"]
-      },
-      {
-        id: "E03", date: "2023-03-10", title: "北京斡旋沙烏地與伊朗復交，中東對沖板塊鬆動",
-        level: "L3", category: "diplomacy_proxy", regime: "zero_sum", mag: 1.2, cred: 1.0,
-        origin: "SAU", arcs: ["CHN", "IRN", "USA"],
-        impacts: [
-          { dim: "D3", gamma: 0.55, dirA: -1, sigA: 0.40, dirB: 1, sigB: 0.75 },
-          { dim: "D6", gamma: 0.45, dirA: -1, sigA: 0.35, dirB: 1, sigB: 0.70 }
-        ],
-        proxyShifts: [{ iso: "SAU", dSec: -14, dEco: -16 }, { iso: "ARE", dSec: -8, dEco: -10 }],
-        perspectives: {
-          a: "美方視角：沙國安全仍高度仰賴美軍防空與軍售，但中國首度切入中東高階安全斡旋。",
-          b: "中方視角：成功將「勸和促談」與能源／基建影響力結合，擴大全球南方外交敘事紅利。",
-          n: "客觀拆解：沙烏地與阿聯進一步拉大「安全靠美、經貿能源靠中」的對沖張力（D5 影響由代理位移單一通道計算）。"
-        },
-        sources: ["Financial Times", "Al Jazeera", "Xinhua"]
-      },
-      {
-        id: "E04", date: "2023-05-03", title: "菲律賓擴大 4 座美軍 EDCA 基地與南海摩擦升級 (M5)",
-        level: "L3", category: "military_proxy", regime: "zero_sum", mag: 1.2, cred: 1.0,
-        origin: "PHL", arcs: ["USA", "CHN", "TWN"],
-        impacts: [
-          { dim: "D4", gamma: 1.00, dirA: 1, sigA: 0.55, dirB: -1, sigB: 0.45 }
-        ],
-        proxyShifts: [{ iso: "PHL", dSec: 37, dEco: 10 }],
-        perspectives: {
-          a: "美方視角：取得面向台海與巴士海峽的前沿空海投送支點，補強第一島鏈南翼缺口。",
-          b: "中方視角：透過海警執法與仁愛礁灰色施壓反制，警告菲方勿引外部勢力介入南海。",
-          n: "客觀拆解：依 v1.0 互斥規則，D5 外交與額外 D4 基地槓桿統一透過菲律賓位移 (A_sec +37 → 72, 對沖張力 87) 單一通道計算。"
-        },
-        sources: ["US DoD", "AMTI/CSIS", "SCMP"]
-      },
-      {
-        id: "E05", date: "2024-03-15", title: "年度硬數據重錨＋中國造船與商用無人機產能市佔創新高",
-        level: "L3", category: "industrial_capacity", regime: "win_win", mag: 1.3, cred: 1.0, isAnchor: true,
-        origin: "CHN", arcs: ["USA", "MYS", "IDN", "BRA"],
-        impacts: [
-          { dim: "D2", gamma: 0.60, dirA: 1, sigA: 0.20, dirB: 1, sigB: 1.00 },
-          { dim: "D4", gamma: 0.40, dirA: 1, sigA: 0.25, dirB: 1, sigB: 0.85 }
-        ],
-        proxyShifts: [{ iso: "IDN", dSec: -2, dEco: -8 }, { iso: "BRA", dSec: -2, dEco: -6 }],
-        perspectives: {
-          a: "美方視角：中國造船完工量逾全球半數且主導商用無人機硬體，引發戰時動員與海軍補艦焦慮。",
-          b: "中方視角：軍民兩用硬體製造與遠洋海運產能構成強大實體護城河，對沖關稅衝擊。",
-          n: "客觀拆解：本節點同步觸發 2023→2024 年度硬數據後設校正（詳見「代理與校正」頁籤），系統自動上調製造產能權重 +6.9%。"
-        },
-        sources: ["UNCTAD", "Clarksons Research", "IISS"]
-      },
-      {
-        id: "E06", date: "2024-04-24", title: "美國通過 TikTok 強制剝離法案，短影音認知戰升溫 (M6)",
-        level: "L3", category: "media_cognitive", regime: "zero_sum", mag: 1.1, cred: 0.85,
-        origin: "USA", arcs: ["CHN", "GBR", "CAN"],
-        impacts: [
-          { dim: "D6", gamma: 0.75, dirA: 1, sigA: 0.55, dirB: -1, sigB: 0.85 },
-          { dim: "D2", gamma: 0.25, dirA: -1, sigA: 0.20, dirB: -1, sigB: 0.60 }
-        ],
-        proxyShifts: [],
-        perspectives: {
-          a: "美方視角：切斷對手掌握美國 1.7 億用戶演算法分發權的風險，強化對內認知防禦。",
-          b: "中方視角：美方動用國安立法打壓最具全球影響力的中國數位內容平台，反曝美式開放敘事雙標。",
-          n: "客觀拆解：美國獲對內資訊防禦淨加分（已扣除國內言論爭議折損）；中國對外演算法軟實力投射受創。"
-        },
-        sources: ["US Congress", "Pew Research", "Reuters"]
-      },
-      {
-        id: "E07", date: "2024-09-12", title: "歐美對中電動車／綠能高關稅與碳壁壘落地 (M4)",
-        level: "L3", category: "export_control_sanction", regime: "lose_lose", mag: 1.3, cred: 1.0,
-        origin: "DEU", arcs: ["USA", "CHN", "MEX"],
-        impacts: [
-          { dim: "D2", gamma: 0.55, dirA: -1, sigA: 0.50, dirB: -1, sigB: 0.85 },
-          { dim: "D3", gamma: 0.45, dirA: 1, sigA: 0.40, dirB: -1, sigB: 0.55 }
-        ],
-        proxyShifts: [{ iso: "DEU", dSec: 4, dEco: 10 }, { iso: "MEX", dSec: 3, dEco: 8 }],
-        perspectives: {
-          a: "美歐視角：運用高關稅與碳規則壁壘阻擋廉價補貼產能傾銷，爭取本土新能源供應鏈建置時間。",
-          b: "中方視角：保護主義推高歐美消費者綠能轉型成本，中國車企與電池廠加速赴東南亞／拉美設廠繞道。",
-          n: "客觀拆解：典型雙輸消耗事件（D2 雙方皆負）；雖然淨差微幅偏向美方，但介面須亮紅燈避免誤讀為純利多。"
-        },
-        sources: ["USTR", "European Commission", "IEA"]
-      },
-      {
-        id: "E08", date: "2024-09-20", title: "美國《生物安全法》推進，生技與原料藥脫鉤試探 (M7)",
-        level: "L2", category: "biotech_policy", regime: "lose_lose", mag: 1.3, cred: 0.65,
-        origin: "USA", arcs: ["CHN", "IND"],
-        impacts: [
-          { dim: "D2", gamma: 0.60, dirA: -1, sigA: 0.35, dirB: -1, sigB: 0.85 },
-          { dim: "D1", gamma: 0.40, dirA: 1, sigA: 0.40, dirB: -1, sigB: 0.70 }
-        ],
-        proxyShifts: [{ iso: "IND", dSec: 3, dEco: 8 }],
-        perspectives: {
-          a: "美方視角：防範基因數據外流與藥品研發外包過度依賴單一對手，逐步轉向印度與本土替代。",
-          b: "中方視角：全球創新藥臨床與原料藥成本將被迫上升，中國 CDMO 龍頭短期估值與訂單承壓。",
-          n: "客觀拆解：處於國會立法博弈期（C=0.65, L2 半衰期 45 天），保留克制分數待最終落地定案。"
-        },
-        sources: ["STAT News", "BioCentury", "Reuters"]
-      },
-      {
-        id: "E09", date: "2024-12-18", title: "SpaceX 年入軌載重破全球 85%＋星盾擴張 vs 中國千帆組網 (M3)",
-        level: "L3", category: "space_tech_mil", regime: "win_win", mag: 1.4, cred: 1.0,
-        origin: "USA", arcs: ["CHN", "UKR", "AUS"],
-        impacts: [
-          { dim: "D1", gamma: 0.50, dirA: 1, sigA: 1.00, dirB: 1, sigB: 0.35 },
-          { dim: "D4", gamma: 0.50, dirA: 1, sigA: 0.90, dirB: 1, sigB: 0.30 }
-        ],
-        proxyShifts: [],
-        perspectives: {
-          a: "美方視角：可重複使用火箭帶來壓倒性軌道運力與星盾軍用低軌通訊優勢，全面重塑戰場 C4ISR。",
-          b: "中方視角：千帆與國網星座正式展開批次發射，加速搶佔低軌頻譜與軌道資源。",
-          n: "客觀拆解：驗證修正 1（阻尼延後至 88 且相對動量無阻尼），真實呈現「雙方皆進步，但美國在相對動量上擴大太空領先」。"
-        },
-        sources: ["BryceTech", "SpaceNews", "CSIS Aerospace"]
-      },
-      {
-        id: "E10", date: "2025-01-14", title: "美國加州特大野火：電網防災與保險韌性壓力測試 (M8)",
-        level: "L2", category: "disaster_resilience", regime: "unilateral", mag: 1.4, cred: 1.0,
-        origin: "USA", arcs: [],
-        impacts: [
-          { dim: "D6", gamma: 0.65, dirA: -1, sigA: 0.85, dirB: 0, sigB: 0.00 },
-          { dim: "D2", gamma: 0.35, dirA: -1, sigA: 0.50, dirB: 0, sigB: 0.00 }
-        ],
-        proxyShifts: [],
-        perspectives: {
-          a: "美方視角：極端氣候疊加老舊配電網與保險市場撤退，凸顯基礎設施防災升級迫切性。",
-          b: "外部觀察：展示發達國家在超大型氣候災害下的治理協同與財政吸收壓力測試。",
-          n: "客觀拆解：純單邊災害衝擊（中國 0.00），45 天半衰期反映災後重建與制度檢討的動態復原空間。"
-        },
-        sources: ["NOAA", "Munich Re", "AP"]
-      },
-      {
-        id: "E11", date: "2025-01-27", title: "中國開源低算力 AI 模型突破（DeepSeek 級演算法震撼）(M2)",
-        level: "L3", category: "frontier_tech", regime: "zero_sum", mag: 1.4, cred: 0.95,
-        origin: "CHN", arcs: ["USA", "SGP", "IND", "DEU"],
-        impacts: [
-          { dim: "D1", gamma: 0.65, dirA: -1, sigA: 0.45, dirB: 1, sigB: 1.00 },
-          { dim: "D6", gamma: 0.35, dirA: -1, sigA: 0.40, dirB: 1, sigB: 0.90 }
-        ],
-        proxyShifts: [{ iso: "SGP", dSec: 0, dEco: -6 }, { iso: "ARE", dSec: 0, dEco: -6 }],
-        perspectives: {
-          a: "美方視角：證明單靠算力出口管制無法完全封鎖演算法創新，促使美企加速壓低推理成本與開源競爭。",
-          b: "中方視角：在受限硬體下以工程與演算法最佳化追近前沿，並透過開源生態大幅拉升全球科技話語權。",
-          n: "客觀拆解：在 D1 科技與 D6 開發者敘事雙雙為中國扳回顯著分數，改寫「算力封鎖＝絕對領先」的市場預期。"
-        },
-        sources: ["Nature", "Stanford HAI", "Financial Times"]
-      },
-      {
-        id: "E12", date: "2025-10-15", title: "巴拿馬運河港口與 AI 核電／矽光子算力基建競速",
-        level: "L3", category: "energy_logistics", regime: "win_win", mag: 1.3, cred: 0.90, isAnchor: true,
-        origin: "PAN", arcs: ["USA", "CHN", "TWN", "SAU"],
-        impacts: [
-          { dim: "D3", gamma: 0.45, dirA: 1, sigA: 0.75, dirB: 1, sigB: 0.85 },
-          { dim: "D1", gamma: 0.35, dirA: 1, sigA: 0.80, dirB: 1, sigB: 0.65 },
-          { dim: "D4", gamma: 0.20, dirA: 1, sigA: 0.60, dirB: -1, sigB: 0.40 }
-        ],
-        proxyShifts: [{ iso: "PAN", dSec: 16, dEco: 18 }],
-        perspectives: {
-          a: "美方視角：強化西半球運河戰略節點主導權，同時投入 SMR 核電與矽光子光互連突破 AI 電力瓶頸。",
-          b: "中方視角：憑藉特高壓電網、核電與綠能裝機增速搶佔 AI 電力成本優勢，加速量子與光通訊商業化。",
-          n: "客觀拆解：2025–2026 博弈焦點正式轉向「能源電力 × 光通訊／量子下世代算力 × 全球航道咽喉點」。"
-        },
-        sources: ["IEA", "Reuters", "IEEE Spectrum"]
-      }
-    ],
-    calibration: {
-      period: "2023 Q1 → 2024 Q1",
-      targetLabel: "中國 · D2 經濟金融與戰略供應鏈",
-      b0: 84.0,
-      bObsDefault: 84.8,
-      items: [
-        { cat: "L1 口頭放話與表態", contrib: -0.90, wOld: 1.00, absRate: 1.0 },
-        { cat: "L3 實體管制與關稅", contrib: -2.10, wOld: 1.00, absRate: 1.0 },
-        { cat: "L3 造船／無人機產能擴張", contrib: 2.40, wOld: 1.00, absRate: 0.6 }
-      ]
-    }
-  },
-
-  // COLD WAR 1947–1991 CALIBRATION MODE
-  cold_war: {
-    name: "美蘇冷戰校準 (1947–1991)",
-    sideA: { iso: "USA", name: "美國", short: "美", color: "#2563eb" },
-    sideB: { iso: "RUS", name: "蘇聯", short: "蘇", color: "#b91c1c" },
-    defaultCountry: "CUB",
-    baseScores: {
-      A: { D1: 86.0, D2: 90.0, D3: 84.0, D4: 86.0, D5: 80.0, D6: 82.0 },
-      B: { D1: 70.0, D2: 64.0, D3: 75.0, D4: 80.0, D5: 72.0, D6: 66.0 }
-    },
-    proxies: {
-      USA: { name: "美國", region: "北約核心", a_sec: 100, a_eco: 100, core: "A", lev: { D1:0, D2:0, D3:0, D4:0, D5:0, D6:0 } },
-      RUS: { name: "蘇聯", region: "華約核心", a_sec: -100, a_eco: -100, core: "B", lev: { D1:0, D2:0, D3:0, D4:0, D5:0, D6:0 } },
-      CHN: { name: "中國", region: "東亞關鍵變數（中蘇同盟→聯美抗蘇）", a_sec: -85, a_eco: -80, lev: { D1:0.01, D2:0.015, D3:0.015, D4:0.035, D5:0.045, D6:0.015 } },
-      CUB: { name: "古巴", region: "加勒比海前線", a_sec: 65, a_eco: 70, lev: { D1:0, D2:0.005, D3:0.005, D4:0.03, D5:0.025, D6:0.01 } },
-      DEU: { name: "德國 (西德)", region: "中歐冷戰前線", a_sec: 85, a_eco: 88, lev: { D1:0.02, D2:0.03, D3:0.015, D4:0.03, D5:0.03, D6:0.015 } },
-      POL: { name: "波蘭 (華約)", region: "東歐衛星國", a_sec: -88, a_eco: -85, lev: { D1:0.005, D2:0.012, D3:0.01, D4:0.025, D5:0.025, D6:0.01 } },
-      GBR: { name: "英國", region: "北約核心", a_sec: 95, a_eco: 90, lev: { D1:0.02, D2:0.025, D3:0.015, D4:0.03, D5:0.03, D6:0.02 } },
-      FRA: { name: "法國", region: "西歐／北約", a_sec: 72, a_eco: 82, lev: { D1:0.018, D2:0.02, D3:0.01, D4:0.025, D5:0.025, D6:0.018 } },
-      JPN: { name: "日本", region: "東亞美軍樞紐", a_sec: 92, a_eco: 88, lev: { D1:0.025, D2:0.035, D3:0.01, D4:0.025, D5:0.025, D6:0.015 } },
-      TWN: { name: "台灣", region: "第一島鏈反共前線", a_sec: 92, a_eco: 85, lev: { D1:0.01, D2:0.012, D3:0.005, D4:0.025, D5:0.02, D6:0.008 } },
-      KOR: { name: "南韓", region: "朝鮮半島前線", a_sec: 92, a_eco: 85, lev: { D1:0.01, D2:0.015, D3:0.005, D4:0.025, D5:0.02, D6:0.008 } },
-      PRK: { name: "北韓", region: "社會主義陣營", a_sec: -92, a_eco: -90, lev: { D1:0, D2:0.003, D3:0.003, D4:0.02, D5:0.012, D6:0.005 } },
-      VNM: { name: "越南", region: "中南半島代理人戰場", a_sec: -50, a_eco: -45, lev: { D1:0, D2:0.005, D3:0.005, D4:0.028, D5:0.025, D6:0.015 } },
-      IND: { name: "印度", region: "不結盟運動領袖", a_sec: -25, a_eco: -10, lev: { D1:0.008, D2:0.012, D3:0.01, D4:0.018, D5:0.028, D6:0.01 } },
-      AFG: { name: "阿富汗", region: "中亞帝國墳場", a_sec: -30, a_eco: -35, lev: { D1:0, D2:0.003, D3:0.005, D4:0.028, D5:0.02, D6:0.01 } },
-      TUR: { name: "土耳其", region: "北約南翼／飛彈節點", a_sec: 85, a_eco: 72, lev: { D1:0.003, D2:0.008, D3:0.008, D4:0.03, D5:0.02, D6:0.005 } },
-      EGY: { name: "埃及", region: "中東蘇伊士樞紐", a_sec: -55, a_eco: -45, lev: { D1:0.002, D2:0.01, D3:0.015, D4:0.02, D5:0.025, D6:0.008 } },
-      SAU: { name: "沙烏地阿拉伯", region: "石油美元核心", a_sec: 82, a_eco: 85, lev: { D1:0, D2:0.02, D3:0.045, D4:0.015, D5:0.025, D6:0.005 } },
-      IRN: { name: "伊朗", region: "中東關鍵轉折國", a_sec: 75, a_eco: 70, lev: { D1:0.002, D2:0.01, D3:0.032, D4:0.02, D5:0.02, D6:0.008 } },
-      ISR: { name: "以色列", region: "中東安全盟友", a_sec: 90, a_eco: 82, lev: { D1:0.012, D2:0.008, D3:0.005, D4:0.025, D5:0.02, D6:0.008 } },
-      PHL: { name: "菲律賓", region: "美軍蘇比克灣基地", a_sec: 88, a_eco: 78, lev: { D1:0, D2:0.008, D3:0.005, D4:0.022, D5:0.015, D6:0.005 } },
-      AUS: { name: "澳洲", region: "ANZUS 盟友", a_sec: 92, a_eco: 88, lev: { D1:0.008, D2:0.015, D3:0.018, D4:0.02, D5:0.02, D6:0.01 } },
-      CAN: { name: "加拿大", region: "北約／北美防空", a_sec: 95, a_eco: 92, lev: { D1:0.01, D2:0.02, D3:0.02, D4:0.02, D5:0.02, D6:0.01 } },
-      BRA: { name: "巴西", region: "南美親美反共陣營", a_sec: 60, a_eco: 65, lev: { D1:0.003, D2:0.012, D3:0.015, D4:0.01, D5:0.015, D6:0.005 } },
-      UKR: { name: "烏克蘭 (蘇聯加盟國)", region: "蘇聯穀倉與軍工重鎮", a_sec: -95, a_eco: -95, lev: { D1:0.01, D2:0.02, D3:0.015, D4:0.025, D5:0.02, D6:0.01 } },
-      KAZ: { name: "哈薩克 (蘇聯加盟國)", region: "拜科努爾航太基地", a_sec: -95, a_eco: -95, lev: { D1:0.015, D2:0.01, D3:0.015, D4:0.02, D5:0.01, D6:0.005 } },
-      PAK: { name: "巴基斯坦", region: "中亞／美軍阿富汗補給線", a_sec: 68, a_eco: 55, lev: { D1:0, D2:0.005, D3:0.005, D4:0.02, D5:0.015, D6:0.003 } },
-      NLD: { name: "荷蘭", region: "北約", a_sec: 90, a_eco: 88, lev: { D1:0.01, D2:0.015, D3:0.008, D4:0.012, D5:0.015, D6:0.008 } },
-      MEX: { name: "墨西哥", region: "北美", a_sec: 55, a_eco: 75, lev: { D1:0.002, D2:0.015, D3:0.012, D4:0.008, D5:0.012, D6:0.005 } },
-      PAN: { name: "巴拿馬", region: "美軍運河區", a_sec: 85, a_eco: 80, lev: { D1:0, D2:0.015, D3:0.008, D4:0.022, D5:0.012, D6:0.003 } },
-      ZAF: { name: "南非", region: "南部非洲", a_sec: 55, a_eco: 60, lev: { D1:0.002, D2:0.008, D3:0.015, D4:0.01, D5:0.01, D6:0.003 } },
-      IDN: { name: "印尼", region: "東南亞不結盟", a_sec: 25, a_eco: 30, lev: { D1:0, D2:0.01, D3:0.015, D4:0.012, D5:0.015, D6:0.005 } },
-      MYS: { name: "馬來西亞", region: "東南亞", a_sec: 65, a_eco: 65, lev: { D1:0, D2:0.008, D3:0.008, D4:0.01, D5:0.01, D6:0.003 } },
-      SGP: { name: "新加坡", region: "麻六甲樞紐", a_sec: 75, a_eco: 80, lev: { D1:0.005, D2:0.015, D3:0.008, D4:0.015, D5:0.012, D6:0.005 } },
-      THA: { name: "泰國", region: "東南亞反共盟友", a_sec: 80, a_eco: 75, lev: { D1:0, D2:0.008, D3:0.005, D4:0.015, D5:0.012, D6:0.004 } },
-      KHM: { name: "柬埔寨", region: "中南半島", a_sec: -35, a_eco: -30, lev: { D1:0, D2:0.003, D3:0.002, D4:0.01, D5:0.008, D6:0.002 } },
-      ARE: { name: "阿聯", region: "波斯灣", a_sec: 75, a_eco: 78, lev: { D1:0, D2:0.01, D3:0.02, D4:0.01, D5:0.01, D6:0.003 } }
-    },
-    events: [
-      {
-        id: "CW01", stage: "Stage I · 鐵幕成形", date: "1947-03-12", title: "杜魯門主義與馬歇爾計畫：西方經濟與圍堵戰略啟動",
-        level: "L4", category: "economic_alliance", regime: "zero_sum", mag: 1.2, cred: 1.0, isAnchor: true,
-        origin: "USA", arcs: ["GBR", "FRA", "DEU", "TUR"],
-        impacts: [
-          { dim: "D2", gamma: 0.55, dirA: 1, sigA: 0.90, dirB: -1, sigB: 0.45 },
-          { dim: "D6", gamma: 0.45, dirA: 1, sigA: 0.70, dirB: -1, sigB: 0.50 }
-        ],
-        proxyShifts: [{ iso: "DEU", dSec: 6, dEco: 10 }, { iso: "TUR", dSec: 8, dEco: 6 }],
-        perspectives: {
-          a: "美方視角：以 130 億美元戰後重建貸款穩住西歐經濟，構築自由陣營繁榮防線。",
-          b: "蘇方視角：視其為美元霸權滲透東歐的經濟圍堵，隨即設立情報局與經互會反制。",
-          n: "客觀拆解：確立戰後美元經濟同盟與歐亞圍堵框架（對應當代印太經濟與晶片補貼聯盟）。"
-        },
-        sources: ["Maddison Project", "FRUS 1947", "CWIHP"]
-      },
-      {
-        id: "CW02", stage: "Stage I · 鐵幕成形", date: "1948-06-24", title: "柏林封鎖與戰略空運：美歐空運後勤打破陸路窒息",
-        level: "L4", category: "airlift_alliance", regime: "zero_sum", mag: 1.2, cred: 1.0,
-        origin: "DEU", arcs: ["USA", "RUS", "GBR"],
-        impacts: [
-          { dim: "D4", gamma: 0.60, dirA: 1, sigA: 0.85, dirB: -1, sigB: 0.70 },
-          { dim: "D6", gamma: 0.40, dirA: 1, sigA: 0.80, dirB: -1, sigB: 0.65 }
-        ],
-        proxyShifts: [{ iso: "DEU", dSec: 8, dEco: 6 }],
-        perspectives: {
-          a: "美方視角：以 27 萬架次戰略空運展現壓倒性空中後勤投送能力，贏得西德民心。",
-          b: "蘇方視角：陸路封鎖未果反促成北約加速成立，被迫於 1949 年解除封鎖。",
-          n: "客觀拆解：冷戰首場「陸權封鎖 vs 空運投送」經典考驗，驗證後勤投送在 D4 的關鍵權重。"
-        },
-        sources: ["USAF Historical Archives", "CWIHP"]
-      },
-      {
-        id: "CW03", stage: "Stage I · 鐵幕成形", date: "1949-08-29", title: "北約成立＋蘇聯首爆核彈＋中共建政：兩極陣營定型",
-        level: "L4", category: "nuclear_bloc", regime: "zero_sum", mag: 1.4, cred: 1.0,
-        origin: "RUS", arcs: ["USA", "CHN", "POL", "GBR"],
-        impacts: [
-          { dim: "D4", gamma: 0.55, dirA: -1, sigA: 0.70, dirB: 1, sigB: 1.00 },
-          { dim: "D6", gamma: 0.45, dirA: -1, sigA: 0.40, dirB: 1, sigB: 0.75 }
-        ],
-        proxyShifts: [{ iso: "CHN", dSec: -15, dEco: -15 }, { iso: "POL", dSec: -6, dEco: -6 }],
-        perspectives: {
-          a: "美方視角：喪失核壟斷與歐亞大陸東岸，促使美國通過 NSC-68 全面轉入全球軍備擴張。",
-          b: "蘇方視角：打破美核壟斷並迎來中蘇同盟，歐亞紅軍板塊從柏林延伸至太平洋。",
-          n: "客觀拆解：蘇聯核試與中蘇結盟令歐亞力學大震盪，美蘇正式進入全面紅藍兩極對抗。"
-        },
-        sources: ["FAS Nuclear Notebook", "COW Formal Alliances"]
-      },
-      {
-        id: "CW04", stage: "Stage I · 鐵幕成形", date: "1950-06-25", title: "韓戰爆發：熱戰代理人衝突與第一島鏈防線成形",
-        level: "L4", category: "military_proxy", regime: "lose_lose", mag: 1.3, cred: 1.0,
-        origin: "KOR", arcs: ["USA", "CHN", "RUS", "JPN", "TWN"],
-        impacts: [
-          { dim: "D4", gamma: 0.60, dirA: -1, sigA: 0.45, dirB: -1, sigB: 0.55 },
-          { dim: "D2", gamma: 0.40, dirA: -1, sigA: 0.30, dirB: -1, sigB: 0.60 }
-        ],
-        proxyShifts: [{ iso: "JPN", dSec: 8, dEco: 10 }, { iso: "TWN", dSec: 8, dEco: 8 }, { iso: "KOR", dSec: 6, dEco: 8 }],
-        perspectives: {
-          a: "美方視角：雖承擔重大傷亡，但成功守住南韓並將日本、台灣納入第一島鏈協防體系。",
-          b: "蘇中視角：成功阻止美軍推進鴨綠江，但也讓中蘇財政背負沉重戰費與西方 CoCom 嚴密禁運。",
-          n: "客觀拆解：冷戰首場高強度熱戰消耗（雙輸），卻同時奠定延續 70 年至今的東亞第一島鏈地緣結構。"
-        },
-        sources: ["SIPRI", "CWIHP Korean War Archives"]
-      },
-      {
-        id: "CW05", stage: "Stage II · 太空與核危機", date: "1957-10-04", title: "史普尼克衛星發射成功：蘇聯引爆太空科技震撼",
-        level: "L4", category: "space_tech_mil", regime: "zero_sum", mag: 1.3, cred: 1.0,
-        origin: "KAZ", arcs: ["RUS", "USA"],
-        impacts: [
-          { dim: "D1", gamma: 0.45, dirA: -1, sigA: 0.60, dirB: 1, sigB: 1.00 },
-          { dim: "D4", gamma: 0.30, dirA: -1, sigA: 0.55, dirB: 1, sigB: 0.85 },
-          { dim: "D6", gamma: 0.25, dirA: -1, sigA: 0.70, dirB: 1, sigB: 0.90 }
-        ],
-        proxyShifts: [],
-        perspectives: {
-          a: "美方視角：暴露洲際飛彈與航太領先落差，直接催生 NASA、DARPA 與科技教育大投資。",
-          b: "蘇方視角：向全球展現社會主義體制在尖端航太的巨大宣傳與威懾紅利。",
-          n: "客觀拆解：完美鏡像當代「DeepSeek／太空突襲」——單一科技突破同時震盪 D1、D4 與 D6 敘事。"
-        },
-        sources: ["NASA History", "McDowell Space Catalog"]
-      },
-      {
-        id: "CW06", stage: "Stage II · 太空與核危機", date: "1961-08-13", title: "柏林圍牆修築：鐵幕實體化與軟實力敘事代價",
-        level: "L3", category: "media_cognitive", regime: "zero_sum", mag: 1.3, cred: 1.0,
-        origin: "DEU", arcs: ["RUS", "USA", "POL"],
-        impacts: [
-          { dim: "D6", gamma: 0.65, dirA: 1, sigA: 0.80, dirB: -1, sigB: 0.95 },
-          { dim: "D2", gamma: 0.35, dirA: 0, sigA: 0.00, dirB: 1, sigB: 0.35 }
-        ],
-        proxyShifts: [{ iso: "DEU", dSec: 5, dEco: 5 }],
-        perspectives: {
-          a: "美方視角：東德須靠高牆留住人民成為冷戰最強反共宣傳象徵，美國之音與西歐敘事大勝。",
-          b: "蘇方視角：短期止住東德高階技術人才外流危機，穩住華約最前線政權。",
-          n: "客觀拆解：展現「對內高壓控制短期止血 vs 長期軟實力與合法性嚴重失血」的典型權衡。"
-        },
-        sources: ["USIA Historical Archives", "German Historical Institute"]
-      },
-      {
-        id: "CW07", stage: "Stage II · 太空與核危機", date: "1962-10-28", title: "古巴飛彈危機：海上封鎖與核威懾對決 (CW1)",
-        level: "L4", category: "military_proxy", regime: "zero_sum", mag: 1.3, cred: 1.0,
-        origin: "CUB", arcs: ["USA", "RUS", "TUR"],
-        impacts: [
-          { dim: "D4", gamma: 0.65, dirA: 1, sigA: 0.75, dirB: -1, sigB: 0.85 },
-          { dim: "D6", gamma: 0.35, dirA: 1, sigA: 0.60, dirB: -1, sigB: 0.80 }
-        ],
-        proxyShifts: [{ iso: "CUB", dSec: -155, dEco: -155 }],
-        perspectives: {
-          a: "美方視角：以海軍隔離封鎖迫使蘇聯公開撤除飛彈，守住西半球核心威懾信譽。",
-          b: "蘇方視角：雖保住古巴政權並暗中換取美撤土耳其飛彈，但公開退讓重創赫魯雪夫與陣營威信。",
-          n: "客觀拆解：古巴陣營徹底翻紅（由親美轉極親蘇），但整體核威懾與外交威信大幅倒向美方。"
-        },
-        sources: ["JFK Library", "CWIHP"]
-      },
-      {
-        id: "CW08", stage: "Stage III · 代理與均勢", date: "1968-01-30", title: "越戰春節攻勢與反戰媒體潮：美國內部韌性受創",
-        level: "L4", category: "media_cognitive", regime: "lose_lose", mag: 1.2, cred: 1.0,
-        origin: "VNM", arcs: ["USA", "CHN", "RUS"],
-        impacts: [
-          { dim: "D6", gamma: 0.55, dirA: -1, sigA: 0.90, dirB: 0, sigB: 0.00 },
-          { dim: "D4", gamma: 0.45, dirA: -1, sigA: 0.65, dirB: -1, sigB: 0.30 }
-        ],
-        proxyShifts: [{ iso: "VNM", dSec: -35, dEco: -35 }, { iso: "KHM", dSec: -30, dEco: -30 }],
-        perspectives: {
-          a: "美方視角：戰場雖擊退攻勢，但電視新聞直播引發國內劇烈反戰撕裂與財政通膨壓力。",
-          b: "蘇中視角：成功以低成本軍援將美軍拖入東南亞泥潭，大幅消耗美國戰略意志。",
-          n: "客觀拆解：驗證「開放媒體場域對內認知衝擊」如何在未敗於戰場的情況下重創 D6 內部韌性。"
-        },
-        sources: ["Pentagon Papers", "COW War Data"]
-      },
-      {
-        id: "CW09", stage: "Stage III · 代理與均勢", date: "1969-07-20", title: "阿波羅 11 號登月成功：奪回制天權與全球敘事巔峰",
-        level: "L4", category: "space_tech_mil", regime: "zero_sum", mag: 1.3, cred: 1.0, isAnchor: true,
-        origin: "USA", arcs: ["RUS", "GBR", "JPN"],
-        impacts: [
-          { dim: "D1", gamma: 0.55, dirA: 1, sigA: 1.00, dirB: -1, sigB: 0.65 },
-          { dim: "D6", gamma: 0.45, dirA: 1, sigA: 1.00, dirB: -1, sigB: 0.55 }
-        ],
-        proxyShifts: [],
-        perspectives: {
-          a: "美方視角：以全球實況電視轉播確立科技、工業系統整合與媒體軟實力的壓倒性優勢。",
-          b: "蘇方視角：N1 登月火箭連番失敗，迫使蘇聯退出載人登月競賽轉往近地空間站。",
-          n: "客觀拆解：硬體科技突破結合全球電視直播，呈現 D1 + D6 的雙重倍增效應。"
-        },
-        sources: ["NASA", "McDowell Space Catalog"]
-      },
-      {
-        id: "CW10", stage: "Stage III · 代理與均勢", date: "1972-02-21", title: "尼克森訪中與中蘇徹底分裂：歐亞最大代理板塊翻轉",
-        level: "L4", category: "diplomacy_proxy", regime: "zero_sum", mag: 1.4, cred: 1.0,
-        origin: "CHN", arcs: ["USA", "RUS"],
-        impacts: [
-          { dim: "D4", gamma: 0.55, dirA: 1, sigA: 0.60, dirB: -1, sigB: 0.85 },
-          { dim: "D2", gamma: 0.45, dirA: 1, sigA: 0.45, dirB: -1, sigB: 0.40 }
-        ],
-        proxyShifts: [{ iso: "CHN", dSec: 115, dEco: 105 }, { iso: "EGY", dSec: 80, dEco: 70 }],
-        perspectives: {
-          a: "美方視角：聯中制蘇迫使蘇聯在歐亞東西兩線陳兵，徹底扭轉越戰後的戰略被動。",
-          b: "蘇方視角：失去最大社會主義戰略後方，龐大軍費被迫長期分散至遠東邊境。",
-          n: "客觀拆解：中國在地圖上由深紅翻轉為淺藍（加上同期埃及倒向美國），透過代理國高槓桿大幅改寫 D5 版圖。"
-        },
-        sources: ["FRUS Archives", "UNGA Voeten Voting Data"]
-      },
-      {
-        id: "CW11", stage: "Stage III · 代理與均勢", date: "1973-10-17", title: "第一次石油危機與美元脫鉤黃金：西方能源停滯性通膨",
-        level: "L4", category: "energy_shock", regime: "zero_sum", mag: 1.3, cred: 1.0,
-        origin: "SAU", arcs: ["USA", "DEU", "JPN", "RUS"],
-        impacts: [
-          { dim: "D3", gamma: 0.55, dirA: -1, sigA: 0.85, dirB: 1, sigB: 0.85 },
-          { dim: "D2", gamma: 0.45, dirA: -1, sigA: 0.70, dirB: 1, sigB: 0.55 }
-        ],
-        proxyShifts: [],
-        perspectives: {
-          a: "美方視角：油價飆漲 4 倍重創西方工業並引發停滯性通膨，迫使美國與沙國建立「石油美元」新機制。",
-          b: "蘇方視角：西伯利亞石油出口暴賺外匯，掩蓋了蘇聯內部計畫經濟效率低落的結構病灶。",
-          n: "客觀拆解：能源價格短期大幅拉升蘇聯帳面實力，卻也種下日後高度依賴油價的致命單點風險。"
-        },
-        sources: ["BP/Energy Institute Historical", "IMF IFS"]
-      },
-      {
-        id: "CW12", stage: "Stage IV · 新冷戰夾擊", date: "1979-12-24", title: "蘇聯入侵阿富汗＋伊朗革命：能源震盪與軍事泥潭起點",
-        level: "L4", category: "military_proxy", regime: "lose_lose", mag: 1.3, cred: 1.0,
-        origin: "AFG", arcs: ["RUS", "USA", "PAK", "IRN"],
-        impacts: [
-          { dim: "D4", gamma: 0.50, dirA: -1, sigA: 0.25, dirB: -1, sigB: 0.90 },
-          { dim: "D3", gamma: 0.50, dirA: -1, sigA: 0.55, dirB: 1, sigB: 0.40 }
-        ],
-        proxyShifts: [{ iso: "IRN", dSec: -140, dEco: -130 }, { iso: "AFG", dSec: -30, dEco: -25 }],
-        perspectives: {
-          a: "美方視角：失去伊朗巴勒維盟友引發二次石油危機，但隨即透過巴基斯坦武裝聖戰者拖垮蘇軍。",
-          b: "蘇方視角：原欲速戰穩固中亞緩衝，卻陷入長達十年的財政與傷亡消耗黑洞。",
-          n: "客觀拆解：呈現複雜跨區域結構衝擊——美國在中東受損（伊朗翻紅），蘇聯在阿富汗埋下致命消耗種子。"
-        },
-        sources: ["SIPRI", "CWIHP"]
-      },
-      {
-        id: "CW13", stage: "Stage IV · 新冷戰夾擊", date: "1983-03-23", title: "雷根「星戰計畫 (SDI)」＋CoCom 精密電子禁運升級",
-        level: "L4", category: "export_control_sanction", regime: "zero_sum", mag: 1.3, cred: 1.0, isAnchor: true,
-        origin: "USA", arcs: ["RUS", "JPN", "DEU", "GBR"],
-        impacts: [
-          { dim: "D1", gamma: 0.50, dirA: 1, sigA: 0.90, dirB: -1, sigB: 0.90 },
-          { dim: "D4", gamma: 0.50, dirA: 1, sigA: 0.80, dirB: -1, sigB: 0.75 }
-        ],
-        proxyShifts: [{ iso: "JPN", dSec: 4, dEco: 4 }],
-        perspectives: {
-          a: "美方視角：以微電子、半導體與太空防禦科技代差拉高軍備門檻，迫使蘇聯在非對稱領域燒乾財政。",
-          b: "蘇方視角：微電子與電腦世代大幅落後西方，CoCom 嚴密封鎖讓蘇聯無法靠民用市場反哺軍工。",
-          n: "客觀拆解：最常被拿來與 2022–2026 美國晶片管制類比的歷史鏡像——但當代中國具備遠超當年蘇聯的商用科技反哺力。"
-        },
-        sources: ["CIA Declassified Tech Assessments", "NSF Historical"]
-      },
-      {
-        id: "CW14", stage: "Stage IV · 新冷戰夾擊", date: "1986-04-26", title: "沙烏地增產油價崩跌＋車諾比核災：能源與治理韌性雙崩 (CW2)",
-        level: "L4", category: "energy_disaster", regime: "zero_sum", mag: 1.5, cred: 1.0, isAnchor: true,
-        origin: "UKR", arcs: ["RUS", "SAU", "USA"],
-        impacts: [
-          { dim: "D3", gamma: 0.40, dirA: 1, sigA: 0.50, dirB: -1, sigB: 1.00 },
-          { dim: "D6", gamma: 0.35, dirA: 0, sigA: 0.00, dirB: -1, sigB: 1.00 },
-          { dim: "D2", gamma: 0.25, dirA: 1, sigA: 0.45, dirB: -1, sigB: 0.95 }
-        ],
-        proxyShifts: [{ iso: "POL", dSec: 35, dEco: 30 }],
-        perspectives: {
-          a: "美方視角：低油價重創蘇聯硬通貨收入，疊加軍備壓力使其財政無力支撐帝國開銷。",
-          b: "蘇方視角：油價腰斬加上車諾比災難隱瞞與應對失當，徹底動搖對內資訊信任與東歐控制力。",
-          n: "客觀拆解：能源（D3）× 災害應對與資訊失信（D6）× 經濟（D2）三重共振，成為冷戰勝負決定性拐點。"
-        },
-        sources: ["World Bank Historical", "EIA Oil Price Series"]
-      },
-      {
-        id: "CW15", stage: "Stage V · 骨牌與解體", date: "1989-11-09", title: "柏林圍牆倒塌與東歐劇變：華約代理版圖骨牌瓦解",
-        level: "L4", category: "diplomacy_proxy", regime: "zero_sum", mag: 1.4, cred: 1.0,
-        origin: "DEU", arcs: ["USA", "RUS", "POL"],
-        impacts: [
-          { dim: "D6", gamma: 0.55, dirA: 1, sigA: 0.90, dirB: -1, sigB: 0.95 },
-          { dim: "D4", gamma: 0.45, dirA: 1, sigA: 0.75, dirB: -1, sigB: 0.90 }
-        ],
-        proxyShifts: [{ iso: "POL", dSec: 120, dEco: 120 }, { iso: "DEU", dSec: 6, dEco: 8 }],
-        perspectives: {
-          a: "美方視角：西方自由民主敘事與經濟模式迎來歷史性勝利，中歐戰略緩衝區全面翻轉。",
-          b: "蘇方視角：放棄武力干預東歐（法蘭克辛納屈主義），華沙公約組織實質瓦解。",
-          n: "客觀拆解：東歐衛星國迅速由深紅翻藍，驗證核心大國財政枯竭後代理網絡會呈骨牌式撤離。"
-        },
-        sources: ["CWIHP 1989 Collection", "UNGA Voeten Data"]
-      },
-      {
-        id: "CW16", stage: "Stage V · 骨牌與解體", date: "1991-12-26", title: "蘇聯解體：兩極冷戰終結與歷史硬數據收官",
-        level: "L4", category: "systemic_collapse", regime: "zero_sum", mag: 1.5, cred: 1.0, isAnchor: true,
-        origin: "RUS", arcs: ["USA", "DEU", "POL", "UKR"],
-        impacts: [
-          { dim: "D2", gamma: 0.35, dirA: 1, sigA: 0.65, dirB: -1, sigB: 1.00 },
-          { dim: "D4", gamma: 0.35, dirA: 1, sigA: 0.70, dirB: -1, sigB: 1.00 },
-          { dim: "D6", gamma: 0.30, dirA: 1, sigA: 0.80, dirB: -1, sigB: 1.00 }
-        ],
-        proxyShifts: [
-          { iso: "UKR", dSec: 95, dEco: 85 },
-          { iso: "KAZ", dSec: 55, dEco: 50 }
-        ],
-        perspectives: {
-          a: "美方視角：單極時刻來臨，北約與美元金融體系迎來跨世代擴張窗口。",
-          b: "蘇方視角：長期內部經濟、人口與治理韌性耗竭終於引爆聯邦體制解體。",
-          n: "客觀拆解：完整驗證本模型「內部韌性與能源財政比純帳面軍力更能預警大國崩盤」之核心假說。"
-        },
-        sources: ["Maddison Project Database", "SIPRI", "COW"]
-      }
-    ],
-    calibration: {
-      period: "1985 → 1988（冷戰後設驗證）",
-      targetLabel: "蘇聯 · D6 內部韌性與 D3 能源財政",
-      b0: 66.0,
-      bObsDefault: 56.2,
-      items: [
-        { cat: "L1 軍演與政治宣示", contrib: 1.20, wOld: 1.00, absRate: 1.0 },
-        { cat: "L4 國際油價腰斬衝擊", contrib: -4.20, wOld: 1.00, absRate: 1.0 },
-        { cat: "L4 車諾比災害與資訊失信", contrib: -3.15, wOld: 1.00, absRate: 0.6 }
-      ]
-    }
-  }
-};
+const ERA_DATA = {};
+let SCENARIO_ORDER = [];
 
 // ============================================================================
-// 3. APPLICATION STATE & v1.0 SCORING ENGINE
+// 3. APPLICATION STATE & UNIFIED CORE ENGINE ADAPTER (packages/core)
 // ============================================================================
 const state = {
-  era: "us_cn",
+  era: "us_cn_2022_2026",
   mapLayer: "comp", // comp | sec | eco
-  timelineIdx: 11,
+  timelineIdx: 0,
   selectedCountry: "PHL",
   rightTab: "power", // power | events | calib | compare
   trajMode: "index", // index | spread
@@ -1160,143 +591,12 @@ const state = {
   playTimer: null
 };
 
-// v1.0 Soft-Cap Damping (Fix 1: threshold 88, floor 0.45, ONLY for Absolute Score)
-function satFactor(P, dir) {
-  if (dir > 0 && P > 88) return Math.max(0.45, (100 - P) / 12);
-  if (dir < 0 && P < 12) return Math.max(0.45, P / 12);
-  return 1.0;
-}
-
-function daysBetween(d1, d2) {
-  return Math.max(0, (new Date(d2) - new Date(d1)) / 86400000);
-}
-
-// Compute complete state at timeline index `idx` using v1.0 formulas
 function computeStateAt(eraKey, idx) {
-  const era = ERA_DATA[eraKey];
-  const events = era.events;
-  const clampedIdx = Math.max(0, Math.min(idx, events.length - 1));
-  const currentEvent = events[clampedIdx];
-  const currentDate = currentEvent.date;
-
-  // Deep clone proxies
-  const proxies = {};
-  for (const [iso, p] of Object.entries(era.proxies)) {
-    proxies[iso] = { ...p, lev: { ...p.lev }, recentShift: null };
+  const scenario = ERA_DATA[eraKey];
+  if (!scenario) {
+    throw new Error(`Scenario not loaded: ${eraKey}`);
   }
-
-  // Track Absolute (damped) and Relative Cumulative (undamped) per dimension
-  const absA = { ...era.baseScores.A };
-  const absB = { ...era.baseScores.B };
-  const relDeltaA = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0 };
-  const relDeltaB = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0 };
-
-  let lastAnchorDate = events[0].date;
-  let activeEventBreakdown = null;
-
-  for (let i = 0; i <= clampedIdx; i++) {
-    const ev = events[i];
-    if (ev.isAnchor) lastAnchorDate = ev.date;
-
-    const cfg = LEVEL_CFG[ev.level];
-    const dt = daysBetween(ev.date, currentDate);
-    // Decay applies from event date to currentDate (for Cold War multi-year spans, use slower effective decay window on L4)
-    const decay = Math.pow(2, -dt / cfg.hl);
-    // Absorption factor (Fix 4): if an anchor occurred strictly after ev, attenuate short-cycle events
-    let absRetention = 1.0;
-    for (let j = i + 1; j <= clampedIdx; j++) {
-      if (events[j].isAnchor) {
-        absRetention *= (ev.level === "L4" || ev.category === "frontier_tech" || ev.category === "space_tech_mil") ? 0.65 : 0.45;
-      }
-    }
-    const effFactor = decay * absRetention;
-
-    const evBreak = { dims: [], proxyFeedback: [], totA: 0, totB: 0 };
-
-    // Direct event impacts
-    for (const imp of ev.impacts) {
-      const rawA = imp.dirA * cfg.S * ev.mag * ev.cred * imp.gamma * imp.sigA;
-      const rawB = imp.dirB * cfg.S * ev.mag * ev.cred * imp.gamma * imp.sigB;
-
-      // Apply undamped to Relative Trajectory
-      relDeltaA[imp.dim] += rawA * effFactor;
-      relDeltaB[imp.dim] += rawB * effFactor;
-
-      // Apply soft-capped to Absolute Score
-      const fA = satFactor(absA[imp.dim], imp.dirA);
-      const fB = satFactor(absB[imp.dim], imp.dirB);
-      const dAbsA = rawA * fA * effFactor;
-      const dAbsB = rawB * fB * effFactor;
-      absA[imp.dim] = Math.max(5, Math.min(99, absA[imp.dim] + dAbsA));
-      absB[imp.dim] = Math.max(5, Math.min(99, absB[imp.dim] + dAbsB));
-
-      if (i === clampedIdx) {
-        evBreak.dims.push({
-          dim: imp.dim, gamma: imp.gamma,
-          rawA, rawB, absA: rawA * fA, absB: rawB * fB,
-          dampedA: fA < 1, dampedB: fB < 1
-        });
-        evBreak.totA += rawA;
-        evBreak.totB += rawB;
-      }
-    }
-
-    // Proxy country dual-axis shifts & single-channel leverage spillover (Fix 3)
-    for (const ps of (ev.proxyShifts || [])) {
-      const p = proxies[ps.iso];
-      if (!p) continue;
-      p.a_sec = Math.max(-100, Math.min(100, p.a_sec + ps.dSec));
-      p.a_eco = Math.max(-100, Math.min(100, p.a_eco + ps.dEco));
-      const dComp = 0.5 * ps.dSec + 0.5 * ps.dEco;
-      p.recentShift = { eventId: ev.id, title: ev.title, dSec: ps.dSec, dEco: ps.dEco };
-
-      const fbDims = {};
-      for (const d of DIMS) {
-        const L = p.lev[d.id] || 0;
-        if (L > 0 && dComp !== 0) {
-          const spill = dComp * L * 0.65;
-          relDeltaA[d.id] += spill * effFactor;
-          relDeltaB[d.id] -= spill * effFactor;
-          const fA = satFactor(absA[d.id], spill > 0 ? 1 : -1);
-          const fB = satFactor(absB[d.id], spill > 0 ? -1 : 1);
-          absA[d.id] = Math.max(5, Math.min(99, absA[d.id] + spill * fA * effFactor));
-          absB[d.id] = Math.max(5, Math.min(99, absB[d.id] - spill * fB * effFactor));
-          if (Math.abs(spill) >= 0.08) fbDims[d.id] = spill;
-        }
-      }
-      if (i === clampedIdx) {
-        evBreak.proxyFeedback.push({ iso: ps.iso, name: p.name, dSec: ps.dSec, dEco: ps.dEco, dComp, fbDims });
-      }
-    }
-
-    if (i === clampedIdx) activeEventBreakdown = evBreak;
-  }
-
-  // Weighted Composite Absolute & Relative Base=100
-  let wSum = 0, compA = 0, compB = 0, relSumA = 0, relSumB = 0;
-  for (const d of DIMS) {
-    const w = state.weights[d.id] || 1;
-    wSum += w;
-    compA += absA[d.id] * w;
-    compB += absB[d.id] * w;
-    relSumA += relDeltaA[d.id] * w;
-    relSumB += relDeltaB[d.id] * w;
-  }
-  const totalAbsA = compA / wSum;
-  const totalAbsB = compB / wSum;
-  const relIdxA = 100 + (relSumA / wSum) * 1.6;
-  const relIdxB = 100 + (relSumB / wSum) * 1.6;
-
-  return {
-    idx: clampedIdx,
-    event: currentEvent,
-    breakdown: activeEventBreakdown,
-    lastAnchorDate,
-    absA, absB,
-    totalAbsA, totalAbsB,
-    relIdxA, relIdxB,
-    proxies
-  };
+  return evaluateScenarioAt(scenario, idx, { dimensionWeights: state.weights });
 }
 
 // Color interpolation: -100 (Red) -> 0 (Slate Gray) -> +100 (Blue)
@@ -1785,8 +1085,13 @@ function renderEventDetail(snap) {
 
 function renderProxyInspector(snap) {
   const era = ERA_DATA[state.era];
-  const iso = state.selectedCountry;
-  const p = snap.proxies[iso] || snap.proxies[era.defaultCountry];
+  const iso = snap.proxies[state.selectedCountry] ? state.selectedCountry : era.defaultCountry;
+  const p = snap.proxies[iso] || Object.values(snap.proxies)[0];
+  const proxyPills = Object.entries(snap.proxies)
+    .filter(([, pr]) => !pr.core)
+    .slice(0, 12)
+    .map(([code, pr]) => `<button onclick="selectCountry('${code}')" class="px-1.5 py-0.5 rounded border text-[11px] transition ${code === iso ? 'border-[var(--primary)] bg-[var(--accent)] font-semibold text-[var(--foreground)]' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--accent)]'}">${pr.name}</button>`)
+    .join("");
   const comp = 0.5 * (p.a_sec + p.a_eco);
   const tension = Math.abs(p.a_sec - p.a_eco);
 
@@ -1810,6 +1115,7 @@ function renderProxyInspector(snap) {
     .join(" ") || `<span class="text-[var(--muted-foreground)]">主體大國（無代理槓桿）</span>`;
 
   document.getElementById("proxy-inspector").innerHTML = `
+    ${proxyPills ? `<div class="flex flex-wrap gap-1 pb-2 mb-1 border-b border-[var(--border)]">${proxyPills}</div>` : ""}
     <div class="flex items-start justify-between gap-2">
       <div>
         <div class="text-sm font-semibold text-[var(--foreground)]">${p.name} <span class="font-mono text-xs text-[var(--muted-foreground)]">(${iso})</span></div>
@@ -1832,57 +1138,50 @@ function renderProxyInspector(snap) {
 }
 
 function renderCalibration(era) {
+  const cardEl = document.getElementById("calib-card");
+  if (!era.calibration || !Array.isArray(era.calibration.items) || era.calibration.items.length === 0) {
+    cardEl.innerHTML = `<div class="text-[var(--muted-foreground)] py-2">目前劇本（${era.name}）未定義 <code>calibration</code> 後設校正區間；可在劇本 JSON 中補入 <code>calibration</code> 欄位啟用硬數據學習迴圈。</div>`;
+    return;
+  }
   const c = era.calibration;
-  const bObs = state.calibObsOverride !== null ? state.calibObsOverride : c.bObsDefault;
-  const dnPred = c.items.reduce((s, it) => s + it.contrib, 0);
-  const bPred = c.b0 + dnPred;
-  const dBObs = bObs - c.b0;
-  const eps = dBObs - dnPred;
-  const eta = 0.20;
-  const totAbs = c.items.reduce((s, it) => s + Math.abs(it.contrib), 0) || 1;
-  const avgAbs = totAbs / c.items.length;
-
-  const rows = c.items.map(it => {
-    const step = eta * (eps / totAbs) * (it.contrib > 0 ? 1 : -1) * (Math.abs(it.contrib) / avgAbs);
-    const wNew = Math.max(0.70, Math.min(1.30, it.wOld * (1 + step)));
-    const pct = (wNew - it.wOld) * 100;
-    return `<div class="flex items-center justify-between py-1 border-t border-[var(--border)]">
+  const res = runMetaCalibration(c, state.calibObsOverride !== null ? state.calibObsOverride : undefined);
+  const rows = res.updates.map(it => `
+    <div class="flex items-center justify-between py-1 border-t border-[var(--border)]">
       <div>
         <div class="font-medium text-[var(--foreground)]">${it.cat}</div>
         <div class="text-[var(--muted-foreground)] font-mono">預測貢獻 ${it.contrib >= 0 ? '+' : ''}${it.contrib.toFixed(2)} · 吸收率 ${Math.round(it.absRate * 100)}%</div>
       </div>
       <div class="text-right font-mono">
-        <div>${it.wOld.toFixed(2)} → <span class="font-semibold">${wNew.toFixed(3)}</span></div>
-        <div style="color:${pct >= 0 ? '#10b981' : '#ef4444'}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</div>
+        <div>${it.wOld.toFixed(2)} → <span class="font-semibold">${it.wNew.toFixed(3)}</span></div>
+        <div style="color:${it.deltaPct >= 0 ? '#10b981' : '#ef4444'}">${it.deltaPct >= 0 ? '+' : ''}${it.deltaPct.toFixed(1)}%</div>
       </div>
-    </div>`;
-  }).join("");
+    </div>`).join("");
 
-  document.getElementById("calib-card").innerHTML = `
+  cardEl.innerHTML = `
     <div class="flex items-center justify-between">
-      <span class="font-semibold text-[var(--foreground)]">${c.targetLabel}</span>
-      <span class="font-mono text-[var(--muted-foreground)]">${c.period}</span>
+      <span class="font-semibold text-[var(--foreground)]">${res.targetLabel}</span>
+      <span class="font-mono text-[var(--muted-foreground)]">${res.period}</span>
     </div>
     <div class="grid grid-cols-3 gap-1.5 text-center font-mono">
       <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
         <div class="text-[var(--muted-foreground)]">期初 B(T0)</div>
-        <div class="font-semibold">${c.b0.toFixed(1)}</div>
+        <div class="font-semibold">${res.b0.toFixed(1)}</div>
       </div>
       <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
         <div class="text-[var(--muted-foreground)]">新聞預測</div>
-        <div class="font-semibold">${bPred.toFixed(2)}</div>
+        <div class="font-semibold">${res.bPred.toFixed(2)}</div>
       </div>
       <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
         <div class="text-[var(--muted-foreground)]">殘差 ε</div>
-        <div class="font-semibold" style="color:${Math.abs(eps) > 1.2 ? '#f59e0b' : '#10b981'}">${eps >= 0 ? '+' : ''}${eps.toFixed(2)}</div>
+        <div class="font-semibold" style="color:${Math.abs(res.residual) > 1.2 ? '#f59e0b' : '#10b981'}">${res.residual >= 0 ? '+' : ''}${res.residual.toFixed(2)}</div>
       </div>
     </div>
     <div>
       <label class="flex justify-between text-[var(--muted-foreground)] mb-1">
         <span>試調「期末實測硬數據 B(T1)」觀察權重學習</span>
-        <span class="font-mono font-semibold text-[var(--foreground)]">${bObs.toFixed(1)}</span>
+        <span class="font-mono font-semibold text-[var(--foreground)]">${res.bObs.toFixed(1)}</span>
       </label>
-      <input type="range" min="${(c.b0 - 12).toFixed(1)}" max="${(c.b0 + 6).toFixed(1)}" step="0.2" value="${bObs.toFixed(1)}" class="w-full" oninput="onCalibSlider(this.value)" />
+      <input type="range" min="${(res.b0 - 12).toFixed(1)}" max="${(res.b0 + 6).toFixed(1)}" step="0.2" value="${res.bObs.toFixed(1)}" class="w-full" oninput="onCalibSlider(this.value)" />
     </div>
     <div>${rows}</div>
   `;
@@ -1903,14 +1202,35 @@ function renderWeightSliders() {
 // ============================================================================
 // 5. INTERACTION HANDLERS
 // ============================================================================
+function renderScenarioSwitcher() {
+  const box = document.getElementById("scenario-switcher");
+  if (!box) return;
+  box.innerHTML = SCENARIO_ORDER.map((id) => {
+    const sc = ERA_DATA[id];
+    const shortName = sc.name.length > 26 ? sc.name.slice(0, 24) + "…" : sc.name;
+    return `<button class="seg-btn text-xs font-medium px-2.5 py-1.5 rounded-md border border-transparent transition" data-active="${state.era === id}" onclick="setEra('${id}')" title="${sc.name}">${shortName}</button>`;
+  }).join("");
+}
+
+function syncSimulatorCountryOptions() {
+  const sel = document.getElementById("sim-country");
+  const era = ERA_DATA[state.era];
+  if (!sel || !era) return;
+  const entries = Object.entries(era.proxies);
+  sel.innerHTML = entries
+    .map(([iso, p]) => `<option value="${iso}" ${iso === era.defaultCountry ? "selected" : ""}>${p.name} (${iso})</option>`)
+    .join("");
+}
+
 function setEra(eraKey) {
+  if (!ERA_DATA[eraKey]) return;
   stopPlay();
   state.era = eraKey;
   state.timelineIdx = ERA_DATA[eraKey].events.length - 1;
   state.selectedCountry = ERA_DATA[eraKey].defaultCountry;
   state.calibObsOverride = null;
-  document.getElementById("btn-era-uscn").dataset.active = eraKey === "us_cn";
-  document.getElementById("btn-era-cw").dataset.active = eraKey === "cold_war";
+  renderScenarioSwitcher();
+  syncSimulatorCountryOptions();
   renderAll();
 }
 
@@ -1943,13 +1263,14 @@ function setCwCompareStage(idx) {
 }
 
 function jumpToColdWarStage(idx) {
+  if (!ERA_DATA["cold_war_1947_1991"]) return;
   stopPlay();
-  state.era = "cold_war";
+  state.era = "cold_war_1947_1991";
   state.timelineIdx = idx;
   state.selectedCountry = "CHN";
   state.calibObsOverride = null;
-  document.getElementById("btn-era-uscn").dataset.active = "false";
-  document.getElementById("btn-era-cw").dataset.active = "true";
+  renderScenarioSwitcher();
+  syncSimulatorCountryOptions();
   renderAll();
 }
 
@@ -1957,17 +1278,23 @@ function renderColdWarComparison() {
   const el = document.getElementById("compare-content");
   if (!el) return;
 
-  const uscnIdx = state.era === "us_cn" ? state.timelineIdx : ERA_DATA.us_cn.events.length - 1;
-  const cwIdx = state.era === "cold_war" ? state.timelineIdx : state.cwCompareIdx;
-  const sMod = computeStateAt("us_cn", uscnIdx);
-  const sCw = computeStateAt("cold_war", cwIdx);
-
-  // Count structural characteristics for both eras
-  const countHedge = (snap) => Object.values(snap.proxies).filter(p => !p.core && Math.abs(p.a_sec - p.a_eco) >= 55).length;
-  const hedgeMod = countHedge(sMod);
-  const hedgeCw = countHedge(sCw);
-  const loseModPct = Math.round(100 * ERA_DATA.us_cn.events.filter(e => e.regime === "lose_lose").length / ERA_DATA.us_cn.events.length);
-  const loseCwPct = Math.round(100 * ERA_DATA.cold_war.events.filter(e => e.regime === "lose_lose").length / ERA_DATA.cold_war.events.length);
+  const cwKey = "cold_war_1947_1991";
+  const modKey = state.era !== cwKey ? state.era : (ERA_DATA["us_cn_2022_2026"] ? "us_cn_2022_2026" : SCENARIO_ORDER[0]);
+  if (!ERA_DATA[modKey] || !ERA_DATA[cwKey]) {
+    el.innerHTML = `<div class="text-[var(--muted-foreground)]">需同時載入對照劇本與冷戰基準劇本。</div>`;
+    return;
+  }
+  const modEra = ERA_DATA[modKey];
+  const cwEra = ERA_DATA[cwKey];
+  const uscnIdx = state.era === modKey ? state.timelineIdx : modEra.events.length - 1;
+  const cwIdx = state.era === cwKey ? state.timelineIdx : Math.min(state.cwCompareIdx, cwEra.events.length - 1);
+  const sMod = computeStateAt(modKey, uscnIdx);
+  const sCw = computeStateAt(cwKey, cwIdx);
+  const cmp = compareScenarios(sMod, modEra, sCw, cwEra);
+  const hedgeMod = cmp.modernHedgingCount;
+  const hedgeCw = cmp.benchmarkHedgingCount;
+  const loseModPct = cmp.modernLoseLosePct;
+  const loseCwPct = cmp.benchmarkLoseLosePct;
 
   // Benchmark milestone presets in 16-event Cold War dataset
   const cwBenchmarks = [
@@ -2024,7 +1351,8 @@ function renderColdWarComparison() {
         ${cwBenchmarks.map(b => `<button onclick="setCwCompareStage(${b.idx})" class="seg-btn px-2 py-0.5 rounded border border-[var(--border)] transition" data-active="${cwIdx === b.idx}">${b.label}</button>`).join("")}
       </div>
       <div class="text-[var(--muted-foreground)]">
-        目前對照：<span class="text-[var(--foreground)] font-medium">中美 (${sMod.event.date.slice(0,7)})</span> vs <span class="text-[var(--foreground)] font-medium">美蘇 (${sCw.event.date.slice(0,4)} · ${sCw.event.stage || '冷戰'})</span>
+        目前對照：<span class="text-[var(--foreground)] font-medium">${modEra.sideA.short}-${modEra.sideB.short} (${sMod.event.date.slice(0,7)})</span> vs <span class="text-[var(--foreground)] font-medium">美蘇 (${sCw.event.date.slice(0,4)} · ${sCw.event.stage || '冷戰'})</span>
+        · 六維餘弦相似度 <span class="font-mono font-semibold text-[var(--foreground)]">${cmp.gapCosineSimilarity.toFixed(3)}</span>
       </div>
     </div>
 
@@ -2189,11 +1517,13 @@ function injectSimulatedEvent() {
   else if (regSel === "win_win") { regime = "win_win"; dirA = 1; dirB = 1; sigA = 0.80; sigB = 0.60; dShift = 6; }
 
   const lastDate = era.events[era.events.length - 1].date;
-  const nextDate = state.era === "us_cn" ? "2026-12-30" : "1992-01-15";
+  const nextDateObj = new Date(lastDate);
+  nextDateObj.setDate(nextDateObj.getDate() + 30);
+  const nextDate = Number.isNaN(nextDateObj.getTime()) ? lastDate : nextDateObj.toISOString().slice(0, 10);
 
-  era.events.push({
+  const simEv = {
     id: `SIM_${Date.now()}`,
-    date: nextDate > lastDate ? nextDate : lastDate,
+    date: nextDate,
     title: `[模擬] ${title}`,
     level, category: "user_simulation", regime, mag, cred: 0.90,
     origin: country,
@@ -2202,11 +1532,12 @@ function injectSimulatedEvent() {
     proxyShifts: dShift !== 0 ? [{ iso: country, dSec: dShift, dEco: Math.round(dShift * 0.6) }] : [],
     perspectives: {
       a: `${era.sideA.name}視角：使用者自訂推演情境，即時評估於 ${dim} 維度之邊際衝擊。`,
-      b: `${era.sideB.name}視角：對應反制與供應鏈／代理版圖連動影響已納入 v1.0 引擎試算。`,
+      b: `${era.sideB.name}視角：對應反制與供應鏈／代理版圖連動影響已納入統一核心引擎試算。`,
       n: `客觀拆解：本事件由模擬器注入（層級 ${level}、規模 ${mag}），即時更新六維雷達與相對動量曲線。`
     },
     sources: ["What-If 互動模擬器"]
-  });
+  };
+  ERA_DATA[state.era] = injectEvent(era, simEv);
 
   state.timelineIdx = era.events.length - 1;
   state.selectedCountry = country;
@@ -2422,7 +1753,7 @@ function traceClippedRing(ctx, flatRing, cx, cy, R, camLonRad, camLatRad) {
 // Compute Era & Timeline-synced Orbital Fleet Configuration
 function getOrbitalConfig(snap) {
   const year = parseInt(snap.event.date.slice(0, 4), 10);
-  if (state.era === "us_cn") {
+  if (!state.era.startsWith("cold_war")) {
     const progress = Math.max(0, Math.min(1, (year - 2022) / 3.5));
     const usLeoCount = Math.round(28 + progress * 36); // 28..64 visual nodes representing 2,800 -> 7,500+
     const cnLeoCount = year <= 2023 ? 3 : Math.round(6 + progress * 18); // Qianfan / Guowang ramp-up
@@ -3029,12 +2360,98 @@ window.addEventListener("themechange", () => {
   drawGlobe3D();
 });
 
-// Boot
-initMapDOM();
-initGlobeInteractions();
-renderWeightSliders();
-renderAll();
-setViewMode("3d");
+function showToast(msg, isError = false) {
+  const el = document.getElementById("toast-banner");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.borderColor = isError ? "#ef4444" : "var(--primary)";
+  el.classList.remove("hidden");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => el.classList.add("hidden"), 4200);
+}
+
+function validateUploadedScenario(sc) {
+  if (!sc || typeof sc !== "object") throw new Error("JSON 根節點必須為物件");
+  for (const k of ["id", "name", "sideA", "sideB", "defaultCountry", "baseScores", "proxies", "events"]) {
+    if (!(k in sc)) throw new Error(`缺少必要欄位：${k}`);
+  }
+  if (!Array.isArray(sc.events) || sc.events.length === 0) {
+    throw new Error("events 必須為非空陣列");
+  }
+  return sc;
+}
+
+function registerScenario(sc, activate = false) {
+  ERA_DATA[sc.id] = sc;
+  if (!SCENARIO_ORDER.includes(sc.id)) {
+    SCENARIO_ORDER.push(sc.id);
+  }
+  renderScenarioSwitcher();
+  if (activate) {
+    setEra(sc.id);
+  }
+}
+
+async function ingestScenarioFile(file) {
+  try {
+    const text = await file.text();
+    const parsed = validateUploadedScenario(JSON.parse(text));
+    registerScenario(parsed, true);
+    showToast(`已載入自訂劇本：${parsed.name}（${parsed.events.length} 筆事件）`);
+  } catch (err) {
+    showToast(`載入劇本失敗：${err.message}`, true);
+  }
+}
+
+function handleModFileUpload(event) {
+  const file = event.target?.files?.[0];
+  if (file) ingestScenarioFile(file);
+  if (event.target) event.target.value = "";
+}
+
+function exportSnapshotJson() {
+  const era = ERA_DATA[state.era];
+  if (!era) return;
+  const snap = computeStateAt(state.era, state.timelineIdx);
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    engineVersion: "1.1.0",
+    scenarioId: era.id,
+    scenarioName: era.name,
+    weights: state.weights,
+    snapshot: snap,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${era.id}_snapshot_${snap.event.date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`已匯出模擬快照：${a.download}`);
+}
+
+function initDragAndDrop() {
+  const overlay = document.getElementById("drop-overlay");
+  let depth = 0;
+  window.addEventListener("dragenter", (e) => {
+    e.preventDefault();
+    depth++;
+    overlay.classList.remove("hidden");
+  });
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("dragleave", () => {
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) overlay.classList.add("hidden");
+  });
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    depth = 0;
+    overlay.classList.add("hidden");
+    const file = e.dataTransfer?.files?.[0];
+    if (file) ingestScenarioFile(file);
+  });
+}
 
 function toggleTheme() {
   const root = document.documentElement;
@@ -3044,6 +2461,67 @@ function toggleTheme() {
   root.setAttribute("data-theme", isDark ? "light" : "dark");
   if (typeof renderAll === "function") renderAll();
 }
+
+// Expose inline HTML event handlers onto window for ES Module scope
+Object.assign(window, {
+  setEra,
+  setMapLayer,
+  setTrajMode,
+  switchRightTab,
+  setCwCompareStage,
+  jumpToColdWarStage,
+  setViewMode,
+  setGlobePreset,
+  zoomGlobe,
+  stepTimeline,
+  onTimelineInput,
+  togglePlay,
+  onWeightChange,
+  resetWeights,
+  onCalibSlider,
+  selectCountry,
+  openSimulator,
+  closeSimulator,
+  injectSimulatedEvent,
+  handleModFileUpload,
+  exportSnapshotJson,
+  toggleTheme,
+  renderAll,
+});
+
+// Async Boot: Load scenarios dynamically from ./scenarios/manifest.json
+async function boot() {
+  initMapDOM();
+  initGlobeInteractions();
+  initDragAndDrop();
+  renderWeightSliders();
+  try {
+    const manifestResp = await fetch("./scenarios/manifest.json");
+    if (!manifestResp.ok) throw new Error(`HTTP ${manifestResp.status}`);
+    const manifest = await manifestResp.json();
+    const loaded = await Promise.all(
+      manifest.scenarios.map(async (entry) => {
+        const resp = await fetch(entry.file);
+        if (!resp.ok) throw new Error(`Failed loading ${entry.file}`);
+        return resp.json();
+      })
+    );
+    for (const sc of loaded) {
+      registerScenario(sc, false);
+    }
+    if (SCENARIO_ORDER.length > 0) {
+      setEra(SCENARIO_ORDER[0]);
+      setViewMode("3d");
+    }
+  } catch (err) {
+    console.error("Scenario manifest load failed:", err);
+    document.getElementById("scenario-switcher").innerHTML =
+      `<span class="text-xs text-red-500 px-2 py-1">無法透過 fetch 載入劇本（若為本機開啟，請執行 python3 -m http.server 8080 --directory web，或直接點擊「匯入劇本 JSON」）</span>`;
+    showToast("請透過本機 HTTP 伺服器或 GitHub Pages 開啟，或直接拖曳 JSON 劇本檔載入。", true);
+  }
+}
+
+boot();
 </script>
 </body>
 </html>

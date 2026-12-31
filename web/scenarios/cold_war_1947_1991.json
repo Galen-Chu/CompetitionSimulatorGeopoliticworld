@@ -1,0 +1,1467 @@
+{
+  "id": "cold_war_1947_1991",
+  "schemaVersion": "1.0.0",
+  "name": "美蘇冷戰校準 (1947–1991)",
+  "description": "1947–1991 US-USSR Cold War 1.0 historical benchmark across 5 stages and 16 milestone events, including space race, Sino-Soviet split, oil shocks, SDI/CoCom, Chernobyl, and USSR dissolution.",
+  "sideA": {
+    "iso": "USA",
+    "name": "美國",
+    "short": "美",
+    "color": "#2563eb"
+  },
+  "sideB": {
+    "iso": "RUS",
+    "name": "蘇聯",
+    "short": "蘇",
+    "color": "#b91c1c"
+  },
+  "defaultCountry": "CUB",
+  "baseScores": {
+    "A": {
+      "D1": 86,
+      "D2": 90,
+      "D3": 84,
+      "D4": 86,
+      "D5": 80,
+      "D6": 82
+    },
+    "B": {
+      "D1": 70,
+      "D2": 64,
+      "D3": 75,
+      "D4": 80,
+      "D5": 72,
+      "D6": 66
+    }
+  },
+  "proxies": {
+    "USA": {
+      "name": "美國",
+      "region": "北約核心",
+      "a_sec": 100,
+      "a_eco": 100,
+      "core": "A",
+      "lev": {
+        "D1": 0,
+        "D2": 0,
+        "D3": 0,
+        "D4": 0,
+        "D5": 0,
+        "D6": 0
+      }
+    },
+    "RUS": {
+      "name": "蘇聯",
+      "region": "華約核心",
+      "a_sec": -100,
+      "a_eco": -100,
+      "core": "B",
+      "lev": {
+        "D1": 0,
+        "D2": 0,
+        "D3": 0,
+        "D4": 0,
+        "D5": 0,
+        "D6": 0
+      }
+    },
+    "CHN": {
+      "name": "中國",
+      "region": "東亞關鍵變數（中蘇同盟→聯美抗蘇）",
+      "a_sec": -85,
+      "a_eco": -80,
+      "lev": {
+        "D1": 0.01,
+        "D2": 0.015,
+        "D3": 0.015,
+        "D4": 0.035,
+        "D5": 0.045,
+        "D6": 0.015
+      }
+    },
+    "CUB": {
+      "name": "古巴",
+      "region": "加勒比海前線",
+      "a_sec": 65,
+      "a_eco": 70,
+      "lev": {
+        "D1": 0,
+        "D2": 0.005,
+        "D3": 0.005,
+        "D4": 0.03,
+        "D5": 0.025,
+        "D6": 0.01
+      }
+    },
+    "DEU": {
+      "name": "德國 (西德)",
+      "region": "中歐冷戰前線",
+      "a_sec": 85,
+      "a_eco": 88,
+      "lev": {
+        "D1": 0.02,
+        "D2": 0.03,
+        "D3": 0.015,
+        "D4": 0.03,
+        "D5": 0.03,
+        "D6": 0.015
+      }
+    },
+    "POL": {
+      "name": "波蘭 (華約)",
+      "region": "東歐衛星國",
+      "a_sec": -88,
+      "a_eco": -85,
+      "lev": {
+        "D1": 0.005,
+        "D2": 0.012,
+        "D3": 0.01,
+        "D4": 0.025,
+        "D5": 0.025,
+        "D6": 0.01
+      }
+    },
+    "GBR": {
+      "name": "英國",
+      "region": "北約核心",
+      "a_sec": 95,
+      "a_eco": 90,
+      "lev": {
+        "D1": 0.02,
+        "D2": 0.025,
+        "D3": 0.015,
+        "D4": 0.03,
+        "D5": 0.03,
+        "D6": 0.02
+      }
+    },
+    "FRA": {
+      "name": "法國",
+      "region": "西歐／北約",
+      "a_sec": 72,
+      "a_eco": 82,
+      "lev": {
+        "D1": 0.018,
+        "D2": 0.02,
+        "D3": 0.01,
+        "D4": 0.025,
+        "D5": 0.025,
+        "D6": 0.018
+      }
+    },
+    "JPN": {
+      "name": "日本",
+      "region": "東亞美軍樞紐",
+      "a_sec": 92,
+      "a_eco": 88,
+      "lev": {
+        "D1": 0.025,
+        "D2": 0.035,
+        "D3": 0.01,
+        "D4": 0.025,
+        "D5": 0.025,
+        "D6": 0.015
+      }
+    },
+    "TWN": {
+      "name": "台灣",
+      "region": "第一島鏈反共前線",
+      "a_sec": 92,
+      "a_eco": 85,
+      "lev": {
+        "D1": 0.01,
+        "D2": 0.012,
+        "D3": 0.005,
+        "D4": 0.025,
+        "D5": 0.02,
+        "D6": 0.008
+      }
+    },
+    "KOR": {
+      "name": "南韓",
+      "region": "朝鮮半島前線",
+      "a_sec": 92,
+      "a_eco": 85,
+      "lev": {
+        "D1": 0.01,
+        "D2": 0.015,
+        "D3": 0.005,
+        "D4": 0.025,
+        "D5": 0.02,
+        "D6": 0.008
+      }
+    },
+    "PRK": {
+      "name": "北韓",
+      "region": "社會主義陣營",
+      "a_sec": -92,
+      "a_eco": -90,
+      "lev": {
+        "D1": 0,
+        "D2": 0.003,
+        "D3": 0.003,
+        "D4": 0.02,
+        "D5": 0.012,
+        "D6": 0.005
+      }
+    },
+    "VNM": {
+      "name": "越南",
+      "region": "中南半島代理人戰場",
+      "a_sec": -50,
+      "a_eco": -45,
+      "lev": {
+        "D1": 0,
+        "D2": 0.005,
+        "D3": 0.005,
+        "D4": 0.028,
+        "D5": 0.025,
+        "D6": 0.015
+      }
+    },
+    "IND": {
+      "name": "印度",
+      "region": "不結盟運動領袖",
+      "a_sec": -25,
+      "a_eco": -10,
+      "lev": {
+        "D1": 0.008,
+        "D2": 0.012,
+        "D3": 0.01,
+        "D4": 0.018,
+        "D5": 0.028,
+        "D6": 0.01
+      }
+    },
+    "AFG": {
+      "name": "阿富汗",
+      "region": "中亞帝國墳場",
+      "a_sec": -30,
+      "a_eco": -35,
+      "lev": {
+        "D1": 0,
+        "D2": 0.003,
+        "D3": 0.005,
+        "D4": 0.028,
+        "D5": 0.02,
+        "D6": 0.01
+      }
+    },
+    "TUR": {
+      "name": "土耳其",
+      "region": "北約南翼／飛彈節點",
+      "a_sec": 85,
+      "a_eco": 72,
+      "lev": {
+        "D1": 0.003,
+        "D2": 0.008,
+        "D3": 0.008,
+        "D4": 0.03,
+        "D5": 0.02,
+        "D6": 0.005
+      }
+    },
+    "EGY": {
+      "name": "埃及",
+      "region": "中東蘇伊士樞紐",
+      "a_sec": -55,
+      "a_eco": -45,
+      "lev": {
+        "D1": 0.002,
+        "D2": 0.01,
+        "D3": 0.015,
+        "D4": 0.02,
+        "D5": 0.025,
+        "D6": 0.008
+      }
+    },
+    "SAU": {
+      "name": "沙烏地阿拉伯",
+      "region": "石油美元核心",
+      "a_sec": 82,
+      "a_eco": 85,
+      "lev": {
+        "D1": 0,
+        "D2": 0.02,
+        "D3": 0.045,
+        "D4": 0.015,
+        "D5": 0.025,
+        "D6": 0.005
+      }
+    },
+    "IRN": {
+      "name": "伊朗",
+      "region": "中東關鍵轉折國",
+      "a_sec": 75,
+      "a_eco": 70,
+      "lev": {
+        "D1": 0.002,
+        "D2": 0.01,
+        "D3": 0.032,
+        "D4": 0.02,
+        "D5": 0.02,
+        "D6": 0.008
+      }
+    },
+    "ISR": {
+      "name": "以色列",
+      "region": "中東安全盟友",
+      "a_sec": 90,
+      "a_eco": 82,
+      "lev": {
+        "D1": 0.012,
+        "D2": 0.008,
+        "D3": 0.005,
+        "D4": 0.025,
+        "D5": 0.02,
+        "D6": 0.008
+      }
+    },
+    "PHL": {
+      "name": "菲律賓",
+      "region": "美軍蘇比克灣基地",
+      "a_sec": 88,
+      "a_eco": 78,
+      "lev": {
+        "D1": 0,
+        "D2": 0.008,
+        "D3": 0.005,
+        "D4": 0.022,
+        "D5": 0.015,
+        "D6": 0.005
+      }
+    },
+    "AUS": {
+      "name": "澳洲",
+      "region": "ANZUS 盟友",
+      "a_sec": 92,
+      "a_eco": 88,
+      "lev": {
+        "D1": 0.008,
+        "D2": 0.015,
+        "D3": 0.018,
+        "D4": 0.02,
+        "D5": 0.02,
+        "D6": 0.01
+      }
+    },
+    "CAN": {
+      "name": "加拿大",
+      "region": "北約／北美防空",
+      "a_sec": 95,
+      "a_eco": 92,
+      "lev": {
+        "D1": 0.01,
+        "D2": 0.02,
+        "D3": 0.02,
+        "D4": 0.02,
+        "D5": 0.02,
+        "D6": 0.01
+      }
+    },
+    "BRA": {
+      "name": "巴西",
+      "region": "南美親美反共陣營",
+      "a_sec": 60,
+      "a_eco": 65,
+      "lev": {
+        "D1": 0.003,
+        "D2": 0.012,
+        "D3": 0.015,
+        "D4": 0.01,
+        "D5": 0.015,
+        "D6": 0.005
+      }
+    },
+    "UKR": {
+      "name": "烏克蘭 (蘇聯加盟國)",
+      "region": "蘇聯穀倉與軍工重鎮",
+      "a_sec": -95,
+      "a_eco": -95,
+      "lev": {
+        "D1": 0.01,
+        "D2": 0.02,
+        "D3": 0.015,
+        "D4": 0.025,
+        "D5": 0.02,
+        "D6": 0.01
+      }
+    },
+    "KAZ": {
+      "name": "哈薩克 (蘇聯加盟國)",
+      "region": "拜科努爾航太基地",
+      "a_sec": -95,
+      "a_eco": -95,
+      "lev": {
+        "D1": 0.015,
+        "D2": 0.01,
+        "D3": 0.015,
+        "D4": 0.02,
+        "D5": 0.01,
+        "D6": 0.005
+      }
+    },
+    "PAK": {
+      "name": "巴基斯坦",
+      "region": "中亞／美軍阿富汗補給線",
+      "a_sec": 68,
+      "a_eco": 55,
+      "lev": {
+        "D1": 0,
+        "D2": 0.005,
+        "D3": 0.005,
+        "D4": 0.02,
+        "D5": 0.015,
+        "D6": 0.003
+      }
+    },
+    "NLD": {
+      "name": "荷蘭",
+      "region": "北約",
+      "a_sec": 90,
+      "a_eco": 88,
+      "lev": {
+        "D1": 0.01,
+        "D2": 0.015,
+        "D3": 0.008,
+        "D4": 0.012,
+        "D5": 0.015,
+        "D6": 0.008
+      }
+    },
+    "MEX": {
+      "name": "墨西哥",
+      "region": "北美",
+      "a_sec": 55,
+      "a_eco": 75,
+      "lev": {
+        "D1": 0.002,
+        "D2": 0.015,
+        "D3": 0.012,
+        "D4": 0.008,
+        "D5": 0.012,
+        "D6": 0.005
+      }
+    },
+    "PAN": {
+      "name": "巴拿馬",
+      "region": "美軍運河區",
+      "a_sec": 85,
+      "a_eco": 80,
+      "lev": {
+        "D1": 0,
+        "D2": 0.015,
+        "D3": 0.008,
+        "D4": 0.022,
+        "D5": 0.012,
+        "D6": 0.003
+      }
+    },
+    "ZAF": {
+      "name": "南非",
+      "region": "南部非洲",
+      "a_sec": 55,
+      "a_eco": 60,
+      "lev": {
+        "D1": 0.002,
+        "D2": 0.008,
+        "D3": 0.015,
+        "D4": 0.01,
+        "D5": 0.01,
+        "D6": 0.003
+      }
+    },
+    "IDN": {
+      "name": "印尼",
+      "region": "東南亞不結盟",
+      "a_sec": 25,
+      "a_eco": 30,
+      "lev": {
+        "D1": 0,
+        "D2": 0.01,
+        "D3": 0.015,
+        "D4": 0.012,
+        "D5": 0.015,
+        "D6": 0.005
+      }
+    },
+    "MYS": {
+      "name": "馬來西亞",
+      "region": "東南亞",
+      "a_sec": 65,
+      "a_eco": 65,
+      "lev": {
+        "D1": 0,
+        "D2": 0.008,
+        "D3": 0.008,
+        "D4": 0.01,
+        "D5": 0.01,
+        "D6": 0.003
+      }
+    },
+    "SGP": {
+      "name": "新加坡",
+      "region": "麻六甲樞紐",
+      "a_sec": 75,
+      "a_eco": 80,
+      "lev": {
+        "D1": 0.005,
+        "D2": 0.015,
+        "D3": 0.008,
+        "D4": 0.015,
+        "D5": 0.012,
+        "D6": 0.005
+      }
+    },
+    "THA": {
+      "name": "泰國",
+      "region": "東南亞反共盟友",
+      "a_sec": 80,
+      "a_eco": 75,
+      "lev": {
+        "D1": 0,
+        "D2": 0.008,
+        "D3": 0.005,
+        "D4": 0.015,
+        "D5": 0.012,
+        "D6": 0.004
+      }
+    },
+    "KHM": {
+      "name": "柬埔寨",
+      "region": "中南半島",
+      "a_sec": -35,
+      "a_eco": -30,
+      "lev": {
+        "D1": 0,
+        "D2": 0.003,
+        "D3": 0.002,
+        "D4": 0.01,
+        "D5": 0.008,
+        "D6": 0.002
+      }
+    },
+    "ARE": {
+      "name": "阿聯",
+      "region": "波斯灣",
+      "a_sec": 75,
+      "a_eco": 78,
+      "lev": {
+        "D1": 0,
+        "D2": 0.01,
+        "D3": 0.02,
+        "D4": 0.01,
+        "D5": 0.01,
+        "D6": 0.003
+      }
+    }
+  },
+  "events": [
+    {
+      "id": "CW01",
+      "stage": "Stage I · 鐵幕成形",
+      "date": "1947-03-12",
+      "title": "杜魯門主義與馬歇爾計畫：西方經濟與圍堵戰略啟動",
+      "level": "L4",
+      "category": "economic_alliance",
+      "regime": "zero_sum",
+      "mag": 1.2,
+      "cred": 1,
+      "isAnchor": true,
+      "origin": "USA",
+      "arcs": [
+        "GBR",
+        "FRA",
+        "DEU",
+        "TUR"
+      ],
+      "impacts": [
+        {
+          "dim": "D2",
+          "gamma": 0.55,
+          "dirA": 1,
+          "sigA": 0.9,
+          "dirB": -1,
+          "sigB": 0.45
+        },
+        {
+          "dim": "D6",
+          "gamma": 0.45,
+          "dirA": 1,
+          "sigA": 0.7,
+          "dirB": -1,
+          "sigB": 0.5
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "DEU",
+          "dSec": 6,
+          "dEco": 10
+        },
+        {
+          "iso": "TUR",
+          "dSec": 8,
+          "dEco": 6
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：以 130 億美元戰後重建貸款穩住西歐經濟，構築自由陣營繁榮防線。",
+        "b": "蘇方視角：視其為美元霸權滲透東歐的經濟圍堵，隨即設立情報局與經互會反制。",
+        "n": "客觀拆解：確立戰後美元經濟同盟與歐亞圍堵框架（對應當代印太經濟與晶片補貼聯盟）。"
+      },
+      "sources": [
+        "Maddison Project",
+        "FRUS 1947",
+        "CWIHP"
+      ]
+    },
+    {
+      "id": "CW02",
+      "stage": "Stage I · 鐵幕成形",
+      "date": "1948-06-24",
+      "title": "柏林封鎖與戰略空運：美歐空運後勤打破陸路窒息",
+      "level": "L4",
+      "category": "airlift_alliance",
+      "regime": "zero_sum",
+      "mag": 1.2,
+      "cred": 1,
+      "origin": "DEU",
+      "arcs": [
+        "USA",
+        "RUS",
+        "GBR"
+      ],
+      "impacts": [
+        {
+          "dim": "D4",
+          "gamma": 0.6,
+          "dirA": 1,
+          "sigA": 0.85,
+          "dirB": -1,
+          "sigB": 0.7
+        },
+        {
+          "dim": "D6",
+          "gamma": 0.4,
+          "dirA": 1,
+          "sigA": 0.8,
+          "dirB": -1,
+          "sigB": 0.65
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "DEU",
+          "dSec": 8,
+          "dEco": 6
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：以 27 萬架次戰略空運展現壓倒性空中後勤投送能力，贏得西德民心。",
+        "b": "蘇方視角：陸路封鎖未果反促成北約加速成立，被迫於 1949 年解除封鎖。",
+        "n": "客觀拆解：冷戰首場「陸權封鎖 vs 空運投送」經典考驗，驗證後勤投送在 D4 的關鍵權重。"
+      },
+      "sources": [
+        "USAF Historical Archives",
+        "CWIHP"
+      ]
+    },
+    {
+      "id": "CW03",
+      "stage": "Stage I · 鐵幕成形",
+      "date": "1949-08-29",
+      "title": "北約成立＋蘇聯首爆核彈＋中共建政：兩極陣營定型",
+      "level": "L4",
+      "category": "nuclear_bloc",
+      "regime": "zero_sum",
+      "mag": 1.4,
+      "cred": 1,
+      "origin": "RUS",
+      "arcs": [
+        "USA",
+        "CHN",
+        "POL",
+        "GBR"
+      ],
+      "impacts": [
+        {
+          "dim": "D4",
+          "gamma": 0.55,
+          "dirA": -1,
+          "sigA": 0.7,
+          "dirB": 1,
+          "sigB": 1
+        },
+        {
+          "dim": "D6",
+          "gamma": 0.45,
+          "dirA": -1,
+          "sigA": 0.4,
+          "dirB": 1,
+          "sigB": 0.75
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "CHN",
+          "dSec": -15,
+          "dEco": -15
+        },
+        {
+          "iso": "POL",
+          "dSec": -6,
+          "dEco": -6
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：喪失核壟斷與歐亞大陸東岸，促使美國通過 NSC-68 全面轉入全球軍備擴張。",
+        "b": "蘇方視角：打破美核壟斷並迎來中蘇同盟，歐亞紅軍板塊從柏林延伸至太平洋。",
+        "n": "客觀拆解：蘇聯核試與中蘇結盟令歐亞力學大震盪，美蘇正式進入全面紅藍兩極對抗。"
+      },
+      "sources": [
+        "FAS Nuclear Notebook",
+        "COW Formal Alliances"
+      ]
+    },
+    {
+      "id": "CW04",
+      "stage": "Stage I · 鐵幕成形",
+      "date": "1950-06-25",
+      "title": "韓戰爆發：熱戰代理人衝突與第一島鏈防線成形",
+      "level": "L4",
+      "category": "military_proxy",
+      "regime": "lose_lose",
+      "mag": 1.3,
+      "cred": 1,
+      "origin": "KOR",
+      "arcs": [
+        "USA",
+        "CHN",
+        "RUS",
+        "JPN",
+        "TWN"
+      ],
+      "impacts": [
+        {
+          "dim": "D4",
+          "gamma": 0.6,
+          "dirA": -1,
+          "sigA": 0.45,
+          "dirB": -1,
+          "sigB": 0.55
+        },
+        {
+          "dim": "D2",
+          "gamma": 0.4,
+          "dirA": -1,
+          "sigA": 0.3,
+          "dirB": -1,
+          "sigB": 0.6
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "JPN",
+          "dSec": 8,
+          "dEco": 10
+        },
+        {
+          "iso": "TWN",
+          "dSec": 8,
+          "dEco": 8
+        },
+        {
+          "iso": "KOR",
+          "dSec": 6,
+          "dEco": 8
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：雖承擔重大傷亡，但成功守住南韓並將日本、台灣納入第一島鏈協防體系。",
+        "b": "蘇中視角：成功阻止美軍推進鴨綠江，但也讓中蘇財政背負沉重戰費與西方 CoCom 嚴密禁運。",
+        "n": "客觀拆解：冷戰首場高強度熱戰消耗（雙輸），卻同時奠定延續 70 年至今的東亞第一島鏈地緣結構。"
+      },
+      "sources": [
+        "SIPRI",
+        "CWIHP Korean War Archives"
+      ]
+    },
+    {
+      "id": "CW05",
+      "stage": "Stage II · 太空與核危機",
+      "date": "1957-10-04",
+      "title": "史普尼克衛星發射成功：蘇聯引爆太空科技震撼",
+      "level": "L4",
+      "category": "space_tech_mil",
+      "regime": "zero_sum",
+      "mag": 1.3,
+      "cred": 1,
+      "origin": "KAZ",
+      "arcs": [
+        "RUS",
+        "USA"
+      ],
+      "impacts": [
+        {
+          "dim": "D1",
+          "gamma": 0.45,
+          "dirA": -1,
+          "sigA": 0.6,
+          "dirB": 1,
+          "sigB": 1
+        },
+        {
+          "dim": "D4",
+          "gamma": 0.3,
+          "dirA": -1,
+          "sigA": 0.55,
+          "dirB": 1,
+          "sigB": 0.85
+        },
+        {
+          "dim": "D6",
+          "gamma": 0.25,
+          "dirA": -1,
+          "sigA": 0.7,
+          "dirB": 1,
+          "sigB": 0.9
+        }
+      ],
+      "proxyShifts": [],
+      "perspectives": {
+        "a": "美方視角：暴露洲際飛彈與航太領先落差，直接催生 NASA、DARPA 與科技教育大投資。",
+        "b": "蘇方視角：向全球展現社會主義體制在尖端航太的巨大宣傳與威懾紅利。",
+        "n": "客觀拆解：完美鏡像當代「DeepSeek／太空突襲」——單一科技突破同時震盪 D1、D4 與 D6 敘事。"
+      },
+      "sources": [
+        "NASA History",
+        "McDowell Space Catalog"
+      ]
+    },
+    {
+      "id": "CW06",
+      "stage": "Stage II · 太空與核危機",
+      "date": "1961-08-13",
+      "title": "柏林圍牆修築：鐵幕實體化與軟實力敘事代價",
+      "level": "L3",
+      "category": "media_cognitive",
+      "regime": "zero_sum",
+      "mag": 1.3,
+      "cred": 1,
+      "origin": "DEU",
+      "arcs": [
+        "RUS",
+        "USA",
+        "POL"
+      ],
+      "impacts": [
+        {
+          "dim": "D6",
+          "gamma": 0.65,
+          "dirA": 1,
+          "sigA": 0.8,
+          "dirB": -1,
+          "sigB": 0.95
+        },
+        {
+          "dim": "D2",
+          "gamma": 0.35,
+          "dirA": 0,
+          "sigA": 0,
+          "dirB": 1,
+          "sigB": 0.35
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "DEU",
+          "dSec": 5,
+          "dEco": 5
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：東德須靠高牆留住人民成為冷戰最強反共宣傳象徵，美國之音與西歐敘事大勝。",
+        "b": "蘇方視角：短期止住東德高階技術人才外流危機，穩住華約最前線政權。",
+        "n": "客觀拆解：展現「對內高壓控制短期止血 vs 長期軟實力與合法性嚴重失血」的典型權衡。"
+      },
+      "sources": [
+        "USIA Historical Archives",
+        "German Historical Institute"
+      ]
+    },
+    {
+      "id": "CW07",
+      "stage": "Stage II · 太空與核危機",
+      "date": "1962-10-28",
+      "title": "古巴飛彈危機：海上封鎖與核威懾對決 (CW1)",
+      "level": "L4",
+      "category": "military_proxy",
+      "regime": "zero_sum",
+      "mag": 1.3,
+      "cred": 1,
+      "origin": "CUB",
+      "arcs": [
+        "USA",
+        "RUS",
+        "TUR"
+      ],
+      "impacts": [
+        {
+          "dim": "D4",
+          "gamma": 0.65,
+          "dirA": 1,
+          "sigA": 0.75,
+          "dirB": -1,
+          "sigB": 0.85
+        },
+        {
+          "dim": "D6",
+          "gamma": 0.35,
+          "dirA": 1,
+          "sigA": 0.6,
+          "dirB": -1,
+          "sigB": 0.8
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "CUB",
+          "dSec": -155,
+          "dEco": -155
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：以海軍隔離封鎖迫使蘇聯公開撤除飛彈，守住西半球核心威懾信譽。",
+        "b": "蘇方視角：雖保住古巴政權並暗中換取美撤土耳其飛彈，但公開退讓重創赫魯雪夫與陣營威信。",
+        "n": "客觀拆解：古巴陣營徹底翻紅（由親美轉極親蘇），但整體核威懾與外交威信大幅倒向美方。"
+      },
+      "sources": [
+        "JFK Library",
+        "CWIHP"
+      ]
+    },
+    {
+      "id": "CW08",
+      "stage": "Stage III · 代理與均勢",
+      "date": "1968-01-30",
+      "title": "越戰春節攻勢與反戰媒體潮：美國內部韌性受創",
+      "level": "L4",
+      "category": "media_cognitive",
+      "regime": "lose_lose",
+      "mag": 1.2,
+      "cred": 1,
+      "origin": "VNM",
+      "arcs": [
+        "USA",
+        "CHN",
+        "RUS"
+      ],
+      "impacts": [
+        {
+          "dim": "D6",
+          "gamma": 0.55,
+          "dirA": -1,
+          "sigA": 0.9,
+          "dirB": 0,
+          "sigB": 0
+        },
+        {
+          "dim": "D4",
+          "gamma": 0.45,
+          "dirA": -1,
+          "sigA": 0.65,
+          "dirB": -1,
+          "sigB": 0.3
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "VNM",
+          "dSec": -35,
+          "dEco": -35
+        },
+        {
+          "iso": "KHM",
+          "dSec": -30,
+          "dEco": -30
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：戰場雖擊退攻勢，但電視新聞直播引發國內劇烈反戰撕裂與財政通膨壓力。",
+        "b": "蘇中視角：成功以低成本軍援將美軍拖入東南亞泥潭，大幅消耗美國戰略意志。",
+        "n": "客觀拆解：驗證「開放媒體場域對內認知衝擊」如何在未敗於戰場的情況下重創 D6 內部韌性。"
+      },
+      "sources": [
+        "Pentagon Papers",
+        "COW War Data"
+      ]
+    },
+    {
+      "id": "CW09",
+      "stage": "Stage III · 代理與均勢",
+      "date": "1969-07-20",
+      "title": "阿波羅 11 號登月成功：奪回制天權與全球敘事巔峰",
+      "level": "L4",
+      "category": "space_tech_mil",
+      "regime": "zero_sum",
+      "mag": 1.3,
+      "cred": 1,
+      "isAnchor": true,
+      "origin": "USA",
+      "arcs": [
+        "RUS",
+        "GBR",
+        "JPN"
+      ],
+      "impacts": [
+        {
+          "dim": "D1",
+          "gamma": 0.55,
+          "dirA": 1,
+          "sigA": 1,
+          "dirB": -1,
+          "sigB": 0.65
+        },
+        {
+          "dim": "D6",
+          "gamma": 0.45,
+          "dirA": 1,
+          "sigA": 1,
+          "dirB": -1,
+          "sigB": 0.55
+        }
+      ],
+      "proxyShifts": [],
+      "perspectives": {
+        "a": "美方視角：以全球實況電視轉播確立科技、工業系統整合與媒體軟實力的壓倒性優勢。",
+        "b": "蘇方視角：N1 登月火箭連番失敗，迫使蘇聯退出載人登月競賽轉往近地空間站。",
+        "n": "客觀拆解：硬體科技突破結合全球電視直播，呈現 D1 + D6 的雙重倍增效應。"
+      },
+      "sources": [
+        "NASA",
+        "McDowell Space Catalog"
+      ]
+    },
+    {
+      "id": "CW10",
+      "stage": "Stage III · 代理與均勢",
+      "date": "1972-02-21",
+      "title": "尼克森訪中與中蘇徹底分裂：歐亞最大代理板塊翻轉",
+      "level": "L4",
+      "category": "diplomacy_proxy",
+      "regime": "zero_sum",
+      "mag": 1.4,
+      "cred": 1,
+      "origin": "CHN",
+      "arcs": [
+        "USA",
+        "RUS"
+      ],
+      "impacts": [
+        {
+          "dim": "D4",
+          "gamma": 0.55,
+          "dirA": 1,
+          "sigA": 0.6,
+          "dirB": -1,
+          "sigB": 0.85
+        },
+        {
+          "dim": "D2",
+          "gamma": 0.45,
+          "dirA": 1,
+          "sigA": 0.45,
+          "dirB": -1,
+          "sigB": 0.4
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "CHN",
+          "dSec": 115,
+          "dEco": 105
+        },
+        {
+          "iso": "EGY",
+          "dSec": 80,
+          "dEco": 70
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：聯中制蘇迫使蘇聯在歐亞東西兩線陳兵，徹底扭轉越戰後的戰略被動。",
+        "b": "蘇方視角：失去最大社會主義戰略後方，龐大軍費被迫長期分散至遠東邊境。",
+        "n": "客觀拆解：中國在地圖上由深紅翻轉為淺藍（加上同期埃及倒向美國），透過代理國高槓桿大幅改寫 D5 版圖。"
+      },
+      "sources": [
+        "FRUS Archives",
+        "UNGA Voeten Voting Data"
+      ]
+    },
+    {
+      "id": "CW11",
+      "stage": "Stage III · 代理與均勢",
+      "date": "1973-10-17",
+      "title": "第一次石油危機與美元脫鉤黃金：西方能源停滯性通膨",
+      "level": "L4",
+      "category": "energy_shock",
+      "regime": "zero_sum",
+      "mag": 1.3,
+      "cred": 1,
+      "origin": "SAU",
+      "arcs": [
+        "USA",
+        "DEU",
+        "JPN",
+        "RUS"
+      ],
+      "impacts": [
+        {
+          "dim": "D3",
+          "gamma": 0.55,
+          "dirA": -1,
+          "sigA": 0.85,
+          "dirB": 1,
+          "sigB": 0.85
+        },
+        {
+          "dim": "D2",
+          "gamma": 0.45,
+          "dirA": -1,
+          "sigA": 0.7,
+          "dirB": 1,
+          "sigB": 0.55
+        }
+      ],
+      "proxyShifts": [],
+      "perspectives": {
+        "a": "美方視角：油價飆漲 4 倍重創西方工業並引發停滯性通膨，迫使美國與沙國建立「石油美元」新機制。",
+        "b": "蘇方視角：西伯利亞石油出口暴賺外匯，掩蓋了蘇聯內部計畫經濟效率低落的結構病灶。",
+        "n": "客觀拆解：能源價格短期大幅拉升蘇聯帳面實力，卻也種下日後高度依賴油價的致命單點風險。"
+      },
+      "sources": [
+        "BP/Energy Institute Historical",
+        "IMF IFS"
+      ]
+    },
+    {
+      "id": "CW12",
+      "stage": "Stage IV · 新冷戰夾擊",
+      "date": "1979-12-24",
+      "title": "蘇聯入侵阿富汗＋伊朗革命：能源震盪與軍事泥潭起點",
+      "level": "L4",
+      "category": "military_proxy",
+      "regime": "lose_lose",
+      "mag": 1.3,
+      "cred": 1,
+      "origin": "AFG",
+      "arcs": [
+        "RUS",
+        "USA",
+        "PAK",
+        "IRN"
+      ],
+      "impacts": [
+        {
+          "dim": "D4",
+          "gamma": 0.5,
+          "dirA": -1,
+          "sigA": 0.25,
+          "dirB": -1,
+          "sigB": 0.9
+        },
+        {
+          "dim": "D3",
+          "gamma": 0.5,
+          "dirA": -1,
+          "sigA": 0.55,
+          "dirB": 1,
+          "sigB": 0.4
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "IRN",
+          "dSec": -140,
+          "dEco": -130
+        },
+        {
+          "iso": "AFG",
+          "dSec": -30,
+          "dEco": -25
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：失去伊朗巴勒維盟友引發二次石油危機，但隨即透過巴基斯坦武裝聖戰者拖垮蘇軍。",
+        "b": "蘇方視角：原欲速戰穩固中亞緩衝，卻陷入長達十年的財政與傷亡消耗黑洞。",
+        "n": "客觀拆解：呈現複雜跨區域結構衝擊——美國在中東受損（伊朗翻紅），蘇聯在阿富汗埋下致命消耗種子。"
+      },
+      "sources": [
+        "SIPRI",
+        "CWIHP"
+      ]
+    },
+    {
+      "id": "CW13",
+      "stage": "Stage IV · 新冷戰夾擊",
+      "date": "1983-03-23",
+      "title": "雷根「星戰計畫 (SDI)」＋CoCom 精密電子禁運升級",
+      "level": "L4",
+      "category": "export_control_sanction",
+      "regime": "zero_sum",
+      "mag": 1.3,
+      "cred": 1,
+      "isAnchor": true,
+      "origin": "USA",
+      "arcs": [
+        "RUS",
+        "JPN",
+        "DEU",
+        "GBR"
+      ],
+      "impacts": [
+        {
+          "dim": "D1",
+          "gamma": 0.5,
+          "dirA": 1,
+          "sigA": 0.9,
+          "dirB": -1,
+          "sigB": 0.9
+        },
+        {
+          "dim": "D4",
+          "gamma": 0.5,
+          "dirA": 1,
+          "sigA": 0.8,
+          "dirB": -1,
+          "sigB": 0.75
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "JPN",
+          "dSec": 4,
+          "dEco": 4
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：以微電子、半導體與太空防禦科技代差拉高軍備門檻，迫使蘇聯在非對稱領域燒乾財政。",
+        "b": "蘇方視角：微電子與電腦世代大幅落後西方，CoCom 嚴密封鎖讓蘇聯無法靠民用市場反哺軍工。",
+        "n": "客觀拆解：最常被拿來與 2022–2026 美國晶片管制類比的歷史鏡像——但當代中國具備遠超當年蘇聯的商用科技反哺力。"
+      },
+      "sources": [
+        "CIA Declassified Tech Assessments",
+        "NSF Historical"
+      ]
+    },
+    {
+      "id": "CW14",
+      "stage": "Stage IV · 新冷戰夾擊",
+      "date": "1986-04-26",
+      "title": "沙烏地增產油價崩跌＋車諾比核災：能源與治理韌性雙崩 (CW2)",
+      "level": "L4",
+      "category": "energy_disaster",
+      "regime": "zero_sum",
+      "mag": 1.5,
+      "cred": 1,
+      "isAnchor": true,
+      "origin": "UKR",
+      "arcs": [
+        "RUS",
+        "SAU",
+        "USA"
+      ],
+      "impacts": [
+        {
+          "dim": "D3",
+          "gamma": 0.4,
+          "dirA": 1,
+          "sigA": 0.5,
+          "dirB": -1,
+          "sigB": 1
+        },
+        {
+          "dim": "D6",
+          "gamma": 0.35,
+          "dirA": 0,
+          "sigA": 0,
+          "dirB": -1,
+          "sigB": 1
+        },
+        {
+          "dim": "D2",
+          "gamma": 0.25,
+          "dirA": 1,
+          "sigA": 0.45,
+          "dirB": -1,
+          "sigB": 0.95
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "POL",
+          "dSec": 35,
+          "dEco": 30
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：低油價重創蘇聯硬通貨收入，疊加軍備壓力使其財政無力支撐帝國開銷。",
+        "b": "蘇方視角：油價腰斬加上車諾比災難隱瞞與應對失當，徹底動搖對內資訊信任與東歐控制力。",
+        "n": "客觀拆解：能源（D3）× 災害應對與資訊失信（D6）× 經濟（D2）三重共振，成為冷戰勝負決定性拐點。"
+      },
+      "sources": [
+        "World Bank Historical",
+        "EIA Oil Price Series"
+      ]
+    },
+    {
+      "id": "CW15",
+      "stage": "Stage V · 骨牌與解體",
+      "date": "1989-11-09",
+      "title": "柏林圍牆倒塌與東歐劇變：華約代理版圖骨牌瓦解",
+      "level": "L4",
+      "category": "diplomacy_proxy",
+      "regime": "zero_sum",
+      "mag": 1.4,
+      "cred": 1,
+      "origin": "DEU",
+      "arcs": [
+        "USA",
+        "RUS",
+        "POL"
+      ],
+      "impacts": [
+        {
+          "dim": "D6",
+          "gamma": 0.55,
+          "dirA": 1,
+          "sigA": 0.9,
+          "dirB": -1,
+          "sigB": 0.95
+        },
+        {
+          "dim": "D4",
+          "gamma": 0.45,
+          "dirA": 1,
+          "sigA": 0.75,
+          "dirB": -1,
+          "sigB": 0.9
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "POL",
+          "dSec": 120,
+          "dEco": 120
+        },
+        {
+          "iso": "DEU",
+          "dSec": 6,
+          "dEco": 8
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：西方自由民主敘事與經濟模式迎來歷史性勝利，中歐戰略緩衝區全面翻轉。",
+        "b": "蘇方視角：放棄武力干預東歐（法蘭克辛納屈主義），華沙公約組織實質瓦解。",
+        "n": "客觀拆解：東歐衛星國迅速由深紅翻藍，驗證核心大國財政枯竭後代理網絡會呈骨牌式撤離。"
+      },
+      "sources": [
+        "CWIHP 1989 Collection",
+        "UNGA Voeten Data"
+      ]
+    },
+    {
+      "id": "CW16",
+      "stage": "Stage V · 骨牌與解體",
+      "date": "1991-12-26",
+      "title": "蘇聯解體：兩極冷戰終結與歷史硬數據收官",
+      "level": "L4",
+      "category": "systemic_collapse",
+      "regime": "zero_sum",
+      "mag": 1.5,
+      "cred": 1,
+      "isAnchor": true,
+      "origin": "RUS",
+      "arcs": [
+        "USA",
+        "DEU",
+        "POL",
+        "UKR"
+      ],
+      "impacts": [
+        {
+          "dim": "D2",
+          "gamma": 0.35,
+          "dirA": 1,
+          "sigA": 0.65,
+          "dirB": -1,
+          "sigB": 1
+        },
+        {
+          "dim": "D4",
+          "gamma": 0.35,
+          "dirA": 1,
+          "sigA": 0.7,
+          "dirB": -1,
+          "sigB": 1
+        },
+        {
+          "dim": "D6",
+          "gamma": 0.3,
+          "dirA": 1,
+          "sigA": 0.8,
+          "dirB": -1,
+          "sigB": 1
+        }
+      ],
+      "proxyShifts": [
+        {
+          "iso": "UKR",
+          "dSec": 95,
+          "dEco": 85
+        },
+        {
+          "iso": "KAZ",
+          "dSec": 55,
+          "dEco": 50
+        }
+      ],
+      "perspectives": {
+        "a": "美方視角：單極時刻來臨，北約與美元金融體系迎來跨世代擴張窗口。",
+        "b": "蘇方視角：長期內部經濟、人口與治理韌性耗竭終於引爆聯邦體制解體。",
+        "n": "客觀拆解：完整驗證本模型「內部韌性與能源財政比純帳面軍力更能預警大國崩盤」之核心假說。"
+      },
+      "sources": [
+        "Maddison Project Database",
+        "SIPRI",
+        "COW"
+      ]
+    }
+  ],
+  "calibration": {
+    "period": "1985 → 1988（冷戰後設驗證）",
+    "targetLabel": "蘇聯 · D6 內部韌性與 D3 能源財政",
+    "b0": 66,
+    "bObsDefault": 56.2,
+    "items": [
+      {
+        "cat": "L1 軍演與政治宣示",
+        "contrib": 1.2,
+        "wOld": 1,
+        "absRate": 1
+      },
+      {
+        "cat": "L4 國際油價腰斬衝擊",
+        "contrib": -4.2,
+        "wOld": 1,
+        "absRate": 1
+      },
+      {
+        "cat": "L4 車諾比災害與資訊失信",
+        "contrib": -3.15,
+        "wOld": 1,
+        "absRate": 0.6
+      }
+    ]
+  }
+}

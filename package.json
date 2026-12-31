@@ -8,10 +8,12 @@
     ".": "./packages/core/src/index.ts"
   },
   "scripts": {
+    "build:web": "node scripts/build_web.mjs",
+    "check:web-sync": "node scripts/build_web.mjs --check",
     "test": "node --test packages/core/test/engine.test.ts",
     "validate:scenarios": "python3 scripts/validate_scenarios.py",
     "calibrate:demo": "python3 scripts/calibrate_weights.py --demo",
-    "check": "npm test && npm run validate:scenarios && npm run calibrate:demo"
+    "check": "npm run check:web-sync && npm test && npm run validate:scenarios && npm run calibrate:demo"
   },
   "keywords": [
     "geopolitics",
