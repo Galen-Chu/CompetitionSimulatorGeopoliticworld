@@ -1,0 +1,226 @@
+/**
+ * Core data model types for the Bipolar Geopolitics & Rivalry Engine (v1.0).
+ *
+ * Designed to be UI-agnostic and reusable across:
+ * 1. Real-world geopolitical tracking (e.g., US-China, US-USSR Cold War)
+ * 2. Strategy game mods / turn-based or real-time scenario simulations
+ */
+
+export type DimensionId = "D1" | "D2" | "D3" | "D4" | "D5" | "D6";
+
+export type EventLevel = "L1" | "L2" | "L3" | "L4";
+
+export type GameRegime = "zero_sum" | "lose_lose" | "win_win" | "unilateral";
+
+export type DimensionScores = Record<DimensionId, number>;
+
+export interface DimensionDefinition {
+  id: DimensionId;
+  short: string;
+  name: string;
+}
+
+export interface SuperpowerActor {
+  iso: string;
+  name: string;
+  short: string;
+  color: string;
+}
+
+export interface ProxyCountryDefinition {
+  name: string;
+  region: string;
+  /** Security alignment axis: -100 (strongly Side B) to +100 (strongly Side A). */
+  a_sec: number;
+  /** Economic/supply-chain alignment axis: -100 (strongly Side B) to +100 (strongly Side A). */
+  a_eco: number;
+  /** Present if this entity is one of the two core bipolar actors. */
+  core?: "A" | "B";
+  /** Strategic leverage multipliers mapping proxy shifts into core superpower dimensions. */
+  lev: DimensionScores;
+}
+
+export interface ProxyCountryRuntime extends ProxyCountryDefinition {
+  composite: number;
+  hedgingTension: number;
+  recentShift: {
+    eventId: string;
+    title: string;
+    dSec: number;
+    dEco: number;
+  } | null;
+}
+
+export interface EventDimensionImpact {
+  dim: DimensionId;
+  /** Cross-dimension energy share; all impacts in an event should sum to 1.0. */
+  gamma: number;
+  /** Direction for Side A: -1, 0, or +1. */
+  dirA: -1 | 0 | 1;
+  /** Asymmetric absorption intensity for Side A in [0, 1]. */
+  sigA: number;
+  /** Direction for Side B: -1, 0, or +1. */
+  dirB: -1 | 0 | 1;
+  /** Asymmetric absorption intensity for Side B in [0, 1]. */
+  sigB: number;
+}
+
+export interface ProxyAlignmentShift {
+  iso: string;
+  dSec: number;
+  dEco: number;
+}
+
+export interface EventPerspectives {
+  a: string;
+  b: string;
+  n: string;
+}
+
+export interface GeopoliticalEvent {
+  id: string;
+  stage?: string;
+  date: string; // ISO YYYY-MM-DD
+  title: string;
+  level: EventLevel;
+  category: string;
+  regime: GameRegime;
+  /** Event scale multiplier in [0.6, 1.5]. */
+  mag: number;
+  /** Credibility / certainty factor in [0.2, 1.0]. */
+  cred: number;
+  /** Marks a periodic hard-data re-anchoring checkpoint (triggers absorption attenuation). */
+  isAnchor?: boolean;
+  origin: string;
+  arcs?: string[];
+  impacts: EventDimensionImpact[];
+  proxyShifts?: ProxyAlignmentShift[];
+  perspectives: EventPerspectives;
+  sources?: string[];
+}
+
+export interface CalibrationCategoryItem {
+  cat: string;
+  /** Accumulated decayed news prediction contribution for this category. */
+  contrib: number;
+  /** Prior weight multiplier before update (typically 1.00, bounded in [0.70, 1.30]). */
+  wOld: number;
+  /** Hard-data absorption rate in [0, 1] (1.0 = fully absorbed; 0.6 = 40% carried forward). */
+  absRate: number;
+}
+
+export interface CalibrationScenarioConfig {
+  period: string;
+  targetLabel: string;
+  b0: number;
+  bObsDefault: number;
+  items: CalibrationCategoryItem[];
+}
+
+export interface ScenarioDefinition {
+  id: string;
+  schemaVersion: string;
+  name: string;
+  description?: string;
+  sideA: SuperpowerActor;
+  sideB: SuperpowerActor;
+  defaultCountry: string;
+  baseScores: {
+    A: DimensionScores;
+    B: DimensionScores;
+  };
+  proxies: Record<string, ProxyCountryDefinition>;
+  events: GeopoliticalEvent[];
+  calibration?: CalibrationScenarioConfig;
+}
+
+export interface EvaluationOptions {
+  /** Custom user or game-mod dimension weights (defaults to equal 1.0 across D1-D6). */
+  dimensionWeights?: Partial<DimensionScores>;
+  /** Learned event-category multipliers w_cat (from meta-calibration). */
+  categoryWeights?: Record<string, number>;
+  /** Proxy leverage global scaling factor (default 0.65). */
+  proxyLeverageScale?: number;
+}
+
+export interface EventDimensionBreakdown {
+  dim: DimensionId;
+  gamma: number;
+  rawA: number;
+  rawB: number;
+  absA: number;
+  absB: number;
+  dampedA: boolean;
+  dampedB: boolean;
+}
+
+export interface ProxySpilloverBreakdown {
+  iso: string;
+  name: string;
+  dSec: number;
+  dEco: number;
+  dComp: number;
+  fbDims: Partial<DimensionScores>;
+}
+
+export interface EventBreakdown {
+  dims: EventDimensionBreakdown[];
+  proxyFeedback: ProxySpilloverBreakdown[];
+  totA: number;
+  totB: number;
+}
+
+export interface PowerSnapshot {
+  idx: number;
+  event: GeopoliticalEvent;
+  breakdown: EventBreakdown;
+  lastAnchorDate: string;
+  /** Soft-capped absolute scores (0-100) per dimension. */
+  absA: DimensionScores;
+  absB: DimensionScores;
+  /** Weighted composite absolute scores (0-100). */
+  totalAbsA: number;
+  totalAbsB: number;
+  /** Uncapped relative momentum indices anchored at Base = 100. */
+  relIdxA: number;
+  relIdxB: number;
+  proxies: Record<string, ProxyCountryRuntime>;
+}
+
+export interface CalibrationWeightUpdate {
+  cat: string;
+  contrib: number;
+  wOld: number;
+  wNew: number;
+  deltaPct: number;
+  absRate: number;
+}
+
+export interface CalibrationResult {
+  period: string;
+  targetLabel: string;
+  b0: number;
+  dnPred: number;
+  bPred: number;
+  bObs: number;
+  dBObs: number;
+  residual: number;
+  updates: CalibrationWeightUpdate[];
+}
+
+export interface CrossEraComparison {
+  modernSpread: number;
+  benchmarkSpread: number;
+  modernHedgingCount: number;
+  benchmarkHedgingCount: number;
+  modernLoseLosePct: number;
+  benchmarkLoseLosePct: number;
+  dimensionGaps: Array<{
+    dim: DimensionId;
+    modernGap: number;
+    benchmarkGap: number;
+    divergence: number;
+  }>;
+  /** Cosine similarity [-1, 1] between the 6D net-gap profiles of the two eras. */
+  gapCosineSimilarity: number;
+}

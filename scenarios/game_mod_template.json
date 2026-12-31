@@ -1,0 +1,160 @@
+{
+  "id": "game_mod_template",
+  "schemaVersion": "1.0.0",
+  "name": "Starlight Frontier: Sol Federation vs. Outer Rim Syndicate (Game Mod Template)",
+  "description": "Minimal, self-contained template demonstrating how strategy game modders can plug fictional factions, custom proxy nodes, dual-axis hedging, and meta-calibration into the v1.0 Bipolar Geopolitics Engine.",
+  "sideA": {
+    "iso": "SOL",
+    "name": "Sol Federation",
+    "short": "SOL",
+    "color": "#2563eb"
+  },
+  "sideB": {
+    "iso": "SYN",
+    "name": "Outer Rim Syndicate",
+    "short": "SYN",
+    "color": "#dc2626"
+  },
+  "defaultCountry": "JUP",
+  "baseScores": {
+    "A": { "D1": 84.0, "D2": 80.0, "D3": 74.0, "D4": 86.0, "D5": 78.0, "D6": 79.0 },
+    "B": { "D1": 74.0, "D2": 82.0, "D3": 85.0, "D4": 76.0, "D5": 72.0, "D6": 75.0 }
+  },
+  "proxies": {
+    "SOL": {
+      "name": "Sol Federation",
+      "region": "Inner System Core",
+      "a_sec": 100,
+      "a_eco": 100,
+      "core": "A",
+      "lev": { "D1": 0, "D2": 0, "D3": 0, "D4": 0, "D5": 0, "D6": 0 }
+    },
+    "SYN": {
+      "name": "Outer Rim Syndicate",
+      "region": "Kuiper Industrial Belt",
+      "a_sec": -100,
+      "a_eco": -100,
+      "core": "B",
+      "lev": { "D1": 0, "D2": 0, "D3": 0, "D4": 0, "D5": 0, "D6": 0 }
+    },
+    "JUP": {
+      "name": "Jovian Shipyards",
+      "region": "Mid-System Choke Point",
+      "a_sec": 45,
+      "a_eco": -35,
+      "lev": { "D1": 0.02, "D2": 0.03, "D3": 0.035, "D4": 0.03, "D5": 0.03, "D6": 0.01 }
+    },
+    "MRS": {
+      "name": "Martian Free Republic",
+      "region": "Inner Frontier",
+      "a_sec": 70,
+      "a_eco": 25,
+      "lev": { "D1": 0.025, "D2": 0.02, "D3": 0.015, "D4": 0.025, "D5": 0.025, "D6": 0.01 }
+    },
+    "CER": {
+      "name": "Ceres Mining Guild",
+      "region": "Asteroid Belt",
+      "a_sec": -20,
+      "a_eco": -65,
+      "lev": { "D1": 0.005, "D2": 0.025, "D3": 0.04, "D4": 0.015, "D5": 0.02, "D6": 0.005 }
+    },
+    "TIT": {
+      "name": "Titan Research Enclave",
+      "region": "Outer Science Hub",
+      "a_sec": 15,
+      "a_eco": -15,
+      "lev": { "D1": 0.04, "D2": 0.015, "D3": 0.02, "D4": 0.01, "D5": 0.02, "D6": 0.015 }
+    }
+  },
+  "events": [
+    {
+      "id": "M01",
+      "stage": "Turn 1 · Opening Gambit",
+      "date": "2140-01-15",
+      "title": "Sol Federation Imposes Quantum Relay Export Embargo",
+      "level": "L3",
+      "category": "export_control_sanction",
+      "regime": "lose_lose",
+      "mag": 1.3,
+      "cred": 1.0,
+      "origin": "SOL",
+      "arcs": ["SYN", "TIT"],
+      "impacts": [
+        { "dim": "D1", "gamma": 0.60, "dirA": 1, "sigA": 0.70, "dirB": -1, "sigB": 0.90 },
+        { "dim": "D2", "gamma": 0.40, "dirA": -1, "sigA": 0.45, "dirB": -1, "sigB": 0.80 }
+      ],
+      "proxyShifts": [
+        { "iso": "TIT", "dSec": 12, "dEco": 8 }
+      ],
+      "perspectives": {
+        "a": "Sol View: Slows Syndicate autonomous fleet coordination at acceptable commercial cost.",
+        "b": "Syndicate View: Accelerates sovereign optical-relay R&D across Belt shipyards.",
+        "n": "Neutral Note: Demonstrates lose_lose trade friction combined with proxy alignment spillover."
+      },
+      "sources": ["Mod Event Script #01"]
+    },
+    {
+      "id": "M02",
+      "stage": "Turn 2 · Chokepoint Contest",
+      "date": "2140-06-20",
+      "title": "Jovian Shipyards Sign Dual-Use Orbital Defense Pact with Sol",
+      "level": "L3",
+      "category": "military_proxy",
+      "regime": "zero_sum",
+      "mag": 1.2,
+      "cred": 0.95,
+      "origin": "JUP",
+      "arcs": ["SOL", "SYN", "CER"],
+      "impacts": [
+        { "dim": "D4", "gamma": 1.00, "dirA": 1, "sigA": 0.60, "dirB": -1, "sigB": 0.50 }
+      ],
+      "proxyShifts": [
+        { "iso": "JUP", "dSec": 25, "dEco": -5 }
+      ],
+      "perspectives": {
+        "a": "Sol View: Secures forward fleet refueling and orbital sensor coverage.",
+        "b": "Syndicate View: Retains Helium-3 trade leverage over Jovian civil industry.",
+        "n": "Neutral Note: Increases Jovian hedging tension (|a_sec - a_eco| -> 110) while feeding single-channel spillover to Sol."
+      },
+      "sources": ["Mod Event Script #02"]
+    },
+    {
+      "id": "M03",
+      "stage": "Turn 3 · Annual Hard-Data Checkpoint",
+      "date": "2141-01-10",
+      "title": "Belt Fusion Reactor Breakthrough & Annual Resource Audit",
+      "level": "L3",
+      "category": "frontier_tech",
+      "regime": "win_win",
+      "mag": 1.4,
+      "cred": 1.0,
+      "isAnchor": true,
+      "origin": "SYN",
+      "arcs": ["CER", "JUP", "SOL"],
+      "impacts": [
+        { "dim": "D3", "gamma": 0.55, "dirA": 1, "sigA": 0.25, "dirB": 1, "sigB": 1.00 },
+        { "dim": "D1", "gamma": 0.45, "dirA": 1, "sigA": 0.30, "dirB": 1, "sigB": 0.85 }
+      ],
+      "proxyShifts": [
+        { "iso": "CER", "dSec": -8, "dEco": -12 }
+      ],
+      "perspectives": {
+        "a": "Sol View: Overall system energy abundance rises, though Syndicate widens its D3 lead.",
+        "b": "Syndicate View: Cemented outer-belt industrial autonomy and resource pricing power.",
+        "n": "Neutral Note: Marked isAnchor=true to trigger v1.0 Fix 4 absorption attenuation on prior events."
+      },
+      "sources": ["Mod Annual Ledger #01"]
+    }
+  ],
+  "calibration": {
+    "period": "Year 2140 -> 2141",
+    "targetLabel": "Outer Rim Syndicate · D2 Industrial Supply Chain",
+    "b0": 82.0,
+    "bObsDefault": 83.2,
+    "items": [
+      { "cat": "L1 Diplomatic Rhetoric", "contrib": -0.60, "wOld": 1.00, "absRate": 1.0 },
+      { "cat": "L3 Relay Embargo", "contrib": -1.80, "wOld": 1.00, "absRate": 1.0 },
+      { "cat": "L3 Belt Shipyard Expansion", "contrib": 2.10, "wOld": 1.00, "absRate": 0.6 }
+    ]
+  }
+}

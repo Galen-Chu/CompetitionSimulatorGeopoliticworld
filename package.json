@@ -1,0 +1,35 @@
+{
+  "name": "competition-simulator-world",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Bipolar Geopolitics & Rivalry Simulation Engine (US-China 2022-2026 & Cold War 1947-1991) with pluggable JSON game-mod scenarios, TypeScript core, and Python meta-calibration scripts.",
+  "exports": {
+    ".": "./packages/core/src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test packages/core/test/engine.test.ts",
+    "validate:scenarios": "python3 scripts/validate_scenarios.py",
+    "calibrate:demo": "python3 scripts/calibrate_weights.py --demo",
+    "check": "npm test && npm run validate:scenarios && npm run calibrate:demo"
+  },
+  "keywords": [
+    "geopolitics",
+    "simulation",
+    "game-mod",
+    "bipolar-rivalry",
+    "cold-war",
+    "state-space-model",
+    "equal-earth",
+    "typescript",
+    "python"
+  ],
+  "author": "Galen-Chu",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
