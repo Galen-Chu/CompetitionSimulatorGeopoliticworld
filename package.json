@@ -1,9 +1,9 @@
 {
   "name": "competitionsimulatorgeopoliticworld",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": false,
   "type": "module",
-  "description": "Multipolar & Bipolar Geopolitics Simulation Engine & Playable Game-Mod SDK (US-China 2022-2030 Multi-Branch, Cold War 1947-1991, US-Japan 1980-1995) with 2nd-order supply-chain contagion, closed-loop Meta-Calibration, AP action cards, and external JSON-Lines RPC bridge.",
+  "description": "Multipolar & Bipolar Geopolitics Simulation Engine & Playable Game-Mod SDK (US-China 2022-2030 Multi-Branch, Cold War 1947-1991, US-Japan 1980-1995) with daily real-time news ingestion (GDELT + RSS + dual-mode Gemini/heuristic scoring), 2nd-order contagion, closed-loop Meta-Calibration, AP action cards, and external JSON-Lines RPC bridge.",
   "exports": {
     ".": "./packages/core/src/index.ts"
   },
@@ -19,7 +19,8 @@
     "sim:bots": "node scripts/run_bot_match.mjs",
     "sim:branches": "node scripts/run_branches.mjs",
     "bridge:demo": "python3 examples/python_bridge_demo.py",
-    "check": "npm run check:web-sync && npm test && npm run validate:scenarios && npm run calibrate:demo && npm run backtest && npm run backtest:usjp && npm run fetch:anchors:demo && npm run sim:bots && npm run sim:branches && npm run bridge:demo"
+    "news:demo": "python3 scripts/ingest_news.py --offline-demo --out /tmp/news_demo_clusters.json && python3 scripts/score_news_events.py --clusters /tmp/news_demo_clusters.json --out /tmp/news_demo_candidates.json --force-heuristic && node scripts/preview_news_impact.mjs",
+    "check": "npm run check:web-sync && npm test && npm run validate:scenarios && npm run calibrate:demo && npm run backtest && npm run backtest:usjp && npm run fetch:anchors:demo && npm run sim:bots && npm run sim:branches && npm run bridge:demo && npm run news:demo"
   },
   "keywords": [
     "geopolitics",

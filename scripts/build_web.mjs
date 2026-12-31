@@ -22,6 +22,8 @@ const coreSrcDir = join(repoRoot, "packages/core/src");
 const scenariosSrcDir = join(repoRoot, "scenarios");
 const webCoreDir = join(repoRoot, "web/core");
 const webScenariosDir = join(repoRoot, "web/scenarios");
+const webNewsDir = join(repoRoot, "web/news");
+const newsCandidatesSrc = join(repoRoot, "data/news/latest_candidates.json");
 
 const checkOnly = process.argv.includes("--check");
 
@@ -99,6 +101,14 @@ function computeExpectedOutputs() {
     ) + "\n"
   );
 
+  // 3. Optional real-time news candidate inbox -> web/news/latest_candidates.json
+  if (existsSync(newsCandidatesSrc)) {
+    outputs.set(
+      join(webNewsDir, "latest_candidates.json"),
+      readFileSync(newsCandidatesSrc, "utf8")
+    );
+  }
+
   return outputs;
 }
 
@@ -121,19 +131,23 @@ if (checkOnly) {
   if (mismatches > 0) {
     process.exit(1);
   }
-  console.log(`[OK] web/core & web/scenarios are in sync (${expected.size} files verified).`);
+  console.log(`[OK] web/core, web/scenarios & web/news are in sync (${expected.size} files verified).`);
   process.exit(0);
 }
 
 rmSync(webCoreDir, { recursive: true, force: true });
 rmSync(webScenariosDir, { recursive: true, force: true });
+rmSync(webNewsDir, { recursive: true, force: true });
 mkdirSync(webCoreDir, { recursive: true });
 mkdirSync(webScenariosDir, { recursive: true });
+if (existsSync(newsCandidatesSrc)) {
+  mkdirSync(webNewsDir, { recursive: true });
+}
 
 for (const [targetPath, content] of expected.entries()) {
   writeFileSync(targetPath, content, "utf8");
 }
 
 console.log(
-  `Built web bundle: ${expected.size} files written to web/core/ and web/scenarios/.`
+  `Built web bundle: ${expected.size} files written to web/core/, web/scenarios/, and web/news/.`
 );

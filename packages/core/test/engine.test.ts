@@ -326,4 +326,29 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     const res = branchSession.stepTurn([]);
     assert.equal(res.turn, 1);
   });
+
+  it("v2.1 Real-Time News Pipeline: L2+ candidates satisfy schema invariants and inject cleanly", () => {
+    const inbox = JSON.parse(
+      readFileSync(resolve(repoRoot, "data/news/latest_candidates.json"), "utf8")
+    ) as {
+      candidateCount: number;
+      l1DigestCount: number;
+      candidates: Array<{ event: GeopoliticalEvent }>;
+    };
+    assert.ok(inbox.candidateCount >= 2);
+    assert.ok(inbox.l1DigestCount >= 1);
+
+    let merged = usCn;
+    for (const item of inbox.candidates) {
+      const ev = item.event;
+      assert.notEqual(ev.level, "L1");
+      const gammaSum = ev.impacts.reduce((s, imp) => s + imp.gamma, 0);
+      assert.ok(Math.abs(gammaSum - 1.0) < 1e-6);
+      assert.ok(ev.perspectives.a && ev.perspectives.b && ev.perspectives.n);
+      merged = injectEvent(merged, ev);
+    }
+
+    const after = evaluateScenarioAt(merged, merged.events.length - 1);
+    assert.ok(after.totalAbsA > 0 && after.totalAbsB > 0);
+  });
 });
