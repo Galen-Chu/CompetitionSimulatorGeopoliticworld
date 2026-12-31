@@ -84,6 +84,30 @@
           "source": { "type": "string" }
         }
       }
+    },
+    "triggers": {
+      "type": "array",
+      "description": "Optional conditional chain-event triggers evaluated during SimulationSession turn steps.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "condition", "eventTemplate"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "once": { "type": "boolean" },
+          "condition": { "type": "object" },
+          "eventTemplate": { "type": "object" }
+        }
+      }
+    },
+    "visualLayers": {
+      "type": "object",
+      "description": "Optional custom 2D chokepoints, 3D polar sites, and 3D orbital constellation layers for game mods.",
+      "properties": {
+        "chokepoints": { "type": "array" },
+        "polarSites": { "type": "array" },
+        "orbitalLayers": { "type": "object" }
+      }
     }
   },
   "$defs": {

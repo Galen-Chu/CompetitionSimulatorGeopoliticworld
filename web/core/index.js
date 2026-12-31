@@ -17,3 +17,19 @@ export {
 } from "./calibration.js";
                                                            
 export { compareScenarios } from "./comparison.js";
+export {
+  SimulationSession,
+  evaluateTriggerCondition,
+  nextRandom,
+} from "./session.js";
+                                                   
+export {
+  SwingProxyBot,
+  WeakestDimensionBot,
+  runAutoMatch,
+} from "./bots.js";
+             
+                   
+                     
+            
+                   

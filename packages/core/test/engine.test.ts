@@ -7,11 +7,15 @@ import { fileURLToPath } from "node:url";
 import {
   DIMENSIONS,
   LEVEL_CONFIG,
+  SimulationSession,
+  SwingProxyBot,
+  WeakestDimensionBot,
   compareScenarios,
   evaluateClosedLoopTimeline,
   evaluateFullTimeline,
   evaluateScenarioAt,
   injectEvent,
+  runAutoMatch,
   runBacktestBenchmark,
   runMetaCalibration,
   saturationFactor,
@@ -174,5 +178,48 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     assert.equal(backtest.anchorCount, coldWar.groundTruthAnchors.length);
     assert.ok(backtest.calibratedRmse < backtest.baselineRmse);
     assert.ok(backtest.rmseImprovementPct > 0);
+  });
+
+  it("Route B: SimulationSession supports turn stepping, threshold triggers, undo, and JSON save/load", () => {
+    const session = new SimulationSession(gameMod, { seed: 99, daysPerTurn: 30 });
+    assert.equal(session.getTurn(), 0);
+    const initialEvents = session.getScenario().events.length;
+
+    // Applying a turn on game_mod_template should evaluate JUP hedgingTension (110 >= 100) and fire TRG_JOVIAN_SHOWDOWN
+    const step1 = session.applyAction({
+      actor: "A",
+      title: "Sol Forward Fleet Patrol",
+      dim: "D4",
+      level: "L2",
+      targetProxyIso: "MRS",
+      dSec: 8,
+      dEco: 5,
+    });
+    assert.equal(step1.turn, 1);
+    assert.ok(step1.firedTriggers.includes("TRG_JOVIAN_SHOWDOWN"));
+    assert.equal(session.getScenario().events.length, initialEvents + 2);
+
+    // Save/load round-trip preserves turn, fired triggers, and scenario
+    const saved = session.saveState();
+    const restored = SimulationSession.loadState(JSON.parse(JSON.stringify(saved)));
+    assert.equal(restored.getTurn(), 1);
+    assert.deepEqual(restored.getFiredTriggerIds(), session.getFiredTriggerIds());
+    assert.equal(restored.getSnapshot().totalAbsA, session.getSnapshot().totalAbsA);
+
+    // Undo cleanly reverts turn 1 & trigger
+    assert.equal(session.undo(), true);
+    assert.equal(session.getTurn(), 0);
+    assert.equal(session.getScenario().events.length, initialEvents);
+    assert.deepEqual(session.getFiredTriggerIds(), []);
+  });
+
+  it("Route B: runAutoMatch produces reproducible AI-vs-AI games with the same seed", () => {
+    const match1 = runAutoMatch(gameMod, SwingProxyBot, WeakestDimensionBot, 4, { seed: 1337 });
+    const match2 = runAutoMatch(gameMod, SwingProxyBot, WeakestDimensionBot, 4, { seed: 1337 });
+
+    assert.equal(match1.turnsPlayed, 4);
+    assert.equal(match1.finalSpread, match2.finalSpread);
+    assert.deepEqual(match1.firedTriggers, match2.firedTriggers);
+    assert.ok(match1.firedTriggers.includes("TRG_JOVIAN_SHOWDOWN"));
   });
 });

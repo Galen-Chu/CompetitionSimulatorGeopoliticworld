@@ -16,3 +16,19 @@ export {
 } from "./calibration.ts";
 export type { CalibrationOptions } from "./calibration.ts";
 export { compareScenarios } from "./comparison.ts";
+export {
+  SimulationSession,
+  evaluateTriggerCondition,
+  nextRandom,
+} from "./session.ts";
+export type { SessionOptions } from "./session.ts";
+export {
+  SwingProxyBot,
+  WeakestDimensionBot,
+  runAutoMatch,
+} from "./bots.ts";
+export type {
+  AutoMatchSummary,
+  BotDecisionContext,
+  BotPolicy,
+} from "./bots.ts";

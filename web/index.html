@@ -101,7 +101,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)]">大國博弈戰情儀表板</h1>
-            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v1.1 · Unified Core</span>
+            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v1.3 · Core + Mod SDK</span>
           </div>
           <p id="era-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">六大國力維度 × 雙軌計分（絕對／相對）× 代理國安全與經貿雙軸光譜 × 硬數據後設校正</p>
         </div>
@@ -130,6 +130,7 @@
             <span>關鍵航道與島鏈</span>
           </label>
           <button onclick="openSimulator()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition">+ 模擬突發新聞</button>
+          <button onclick="runOneBotTurn()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition" title="使用內建紅藍策略 AI (SwingProxyBot vs WeakestDimensionBot) 推進一回合並檢核動態觸發器">AI 推演一回合</button>
           <label class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition cursor-pointer" title="載入自訂 JSON 劇本或遊戲模組（亦支援直接拖曳 JSON 檔至視窗）">
             匯入劇本 JSON
             <input id="mod-file-input" type="file" accept=".json,application/json" class="hidden" onchange="handleModFileUpload(event)" />
@@ -543,6 +544,9 @@
 import {
   DIMENSIONS,
   LEVEL_CONFIG,
+  SimulationSession,
+  SwingProxyBot,
+  WeakestDimensionBot,
   evaluateScenarioAt,
   runMetaCalibration,
   compareScenarios,
@@ -1752,6 +1756,10 @@ function traceClippedRing(ctx, flatRing, cx, cy, R, camLonRad, camLatRad) {
 
 // Compute Era & Timeline-synced Orbital Fleet Configuration
 function getOrbitalConfig(snap) {
+  const activeEra = ERA_DATA[state.era];
+  if (activeEra && activeEra.visualLayers && activeEra.visualLayers.orbitalLayers) {
+    return activeEra.visualLayers.orbitalLayers;
+  }
   const year = parseInt(snap.event.date.slice(0, 4), 10);
   if (!state.era.startsWith("cold_war")) {
     const progress = Math.max(0, Math.min(1, (year - 2022) / 3.5));
@@ -2123,7 +2131,8 @@ function drawGlobe3D() {
 
   // Arctic & Antarctic Bases / Research Stations
   if (showPolar) {
-    for (const pn of POLAR_NODES) {
+    const activePolarNodes = (era.visualLayers && era.visualLayers.polarSites) ? era.visualLayers.polarSites : POLAR_NODES;
+    for (const pn of activePolarNodes) {
       const p = projSphere(pn.lon, pn.lat, 1.0, camLonRad, camLatRad);
       if (p[2] < 0.05) continue;
       const sx = cx + p[0] * R, sy = cy - p[1] * R;
@@ -2462,6 +2471,29 @@ function toggleTheme() {
   if (typeof renderAll === "function") renderAll();
 }
 
+const botSessions = {};
+function runOneBotTurn() {
+  const era = ERA_DATA[state.era];
+  if (!era) return;
+  let session = botSessions[state.era];
+  if (!session || session.getScenario().events.length !== era.events.length) {
+    session = new SimulationSession(era, { seed: 2026 + era.events.length, daysPerTurn: 30 });
+    botSessions[state.era] = session;
+  }
+  const snap = session.getSnapshot();
+  const sc = session.getScenario();
+  const nextTurn = session.getTurn() + 1;
+  const actA = SwingProxyBot.chooseAction({ actor: "A", scenario: sc, snapshot: snap, turn: nextTurn, rng: () => session.random() });
+  const actB = WeakestDimensionBot.chooseAction({ actor: "B", scenario: sc, snapshot: snap, turn: nextTurn, rng: () => session.random() });
+  const res = session.stepTurn([actA, actB]);
+  ERA_DATA[state.era] = session.getScenario();
+  state.timelineIdx = ERA_DATA[state.era].events.length - 1;
+  switchRightTab("events");
+  renderAll();
+  const trgMsg = res.firedTriggers.length > 0 ? ` · 觸發連鎖事件：${res.firedTriggers.join(", ")}` : "";
+  showToast(`AI 完成第 ${res.turn} 回合推演（${res.date}）${trgMsg}`);
+}
+
 // Expose inline HTML event handlers onto window for ES Module scope
 Object.assign(window, {
   setEra,
@@ -2485,6 +2517,7 @@ Object.assign(window, {
   injectSimulatedEvent,
   handleModFileUpload,
   exportSnapshotJson,
+  runOneBotTurn,
   toggleTheme,
   renderAll,
 });
