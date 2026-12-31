@@ -158,6 +158,29 @@ def validate_scenario(path: Path) -> list[str]:
         if not isinstance(obs, (int, float)) or not (0 <= obs <= 100):
             errors.append(f"groundTruthAnchors[{a_idx}]: observedScore out of [0, 100]: {obs!r}")
 
+    for l_idx, link in enumerate(data.get("networkLinks", [])):
+        if link.get("from") not in proxies or link.get("to") not in proxies:
+            errors.append(f"networkLinks[{l_idx}]: unknown proxy ISO {link.get('from')!r}->{link.get('to')!r}")
+        w = link.get("weight", 0)
+        if not isinstance(w, (int, float)) or not (0 < w <= 0.6):
+            errors.append(f"networkLinks[{l_idx}]: weight out of (0, 0.6]: {w!r}")
+
+    for b_idx, bloc in enumerate(data.get("regionalBlocs", [])):
+        for m in bloc.get("members", []):
+            if m not in proxies:
+                errors.append(f"regionalBlocs[{b_idx}]: unknown member ISO {m!r}")
+
+    for br_idx, br in enumerate(data.get("branches", [])):
+        if br.get("forkFromEventId") not in seen_ids:
+            errors.append(f"branches[{br_idx}]: unknown forkFromEventId {br.get('forkFromEventId')!r}")
+        prob = br.get("probability", 0)
+        if not isinstance(prob, (int, float)) or not (0 < prob <= 1):
+            errors.append(f"branches[{br_idx}]: invalid probability {prob!r}")
+        for bev in br.get("events", []):
+            g_sum = sum(float(imp.get("gamma", 0)) for imp in bev.get("impacts", []))
+            if abs(g_sum - 1.0) > 1e-6:
+                errors.append(f"branches[{br_idx}].{bev.get('id')}: gamma sum {g_sum:.4f} != 1.0")
+
     return errors
 
 

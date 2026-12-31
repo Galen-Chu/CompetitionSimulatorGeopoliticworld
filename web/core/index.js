@@ -46,3 +46,8 @@ export {
               
                 
                          
+export {
+  buildBranchScenario,
+  evaluateRegionalBlocs,
+  evaluateScenarioBranches,
+} from "./multipolar.js";

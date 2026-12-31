@@ -1211,5 +1211,648 @@
         "absRate": 0.6
       }
     ]
-  }
+  },
+  "networkLinks": [
+    {
+      "from": "NLD",
+      "to": "TWN",
+      "channel": "supply_chain",
+      "weight": 0.35,
+      "label": "EUV 光刻機 → 台灣先進晶圓廠"
+    },
+    {
+      "from": "TWN",
+      "to": "JPN",
+      "channel": "supply_chain",
+      "weight": 0.25,
+      "label": "先進製程封測 ↔ 日本光阻劑與設備"
+    },
+    {
+      "from": "TWN",
+      "to": "KOR",
+      "channel": "supply_chain",
+      "weight": 0.25,
+      "label": "晶圓代工 ↔ 韓國 HBM 高頻寬記憶體"
+    },
+    {
+      "from": "SAU",
+      "to": "IND",
+      "channel": "energy",
+      "weight": 0.28,
+      "label": "波斯灣能源定價 → 印度煉油與能源採購"
+    },
+    {
+      "from": "DEU",
+      "to": "FRA",
+      "channel": "finance",
+      "weight": 0.32,
+      "label": "歐元區製造與碳邊境規則聯動"
+    },
+    {
+      "from": "SGP",
+      "to": "MYS",
+      "channel": "supply_chain",
+      "weight": 0.35,
+      "label": "星馬半導體封測與麻六甲轉口走廊"
+    },
+    {
+      "from": "IDN",
+      "to": "MYS",
+      "channel": "supply_chain",
+      "weight": 0.22,
+      "label": "東南亞新能源關鍵礦產與電池供應鏈"
+    },
+    {
+      "from": "PAN",
+      "to": "MEX",
+      "channel": "supply_chain",
+      "weight": 0.24,
+      "label": "巴拿馬運河航運 → 北美近岸製造走廊"
+    }
+  ],
+  "regionalBlocs": [
+    {
+      "id": "EU",
+      "name": "歐盟戰略自主板塊 (EU)",
+      "members": [
+        "DEU",
+        "FRA",
+        "NLD",
+        "POL"
+      ],
+      "color": "#6366f1",
+      "description": "安全仰賴北約，但在綠能、碳規則與中國市場維持高度經貿自主拉扯。"
+    },
+    {
+      "id": "ASEAN",
+      "name": "東協雙軸對沖板塊 (ASEAN)",
+      "members": [
+        "SGP",
+        "VNM",
+        "PHL",
+        "MYS",
+        "IDN",
+        "THA",
+        "KHM"
+      ],
+      "color": "#f59e0b",
+      "description": "全球對沖張力最高區域：南海安全與中國供應鏈高度互嵌。"
+    },
+    {
+      "id": "GLOBAL_SOUTH",
+      "name": "印度與全球南方擺盪軸",
+      "members": [
+        "IND",
+        "BRA",
+        "SAU",
+        "ARE",
+        "ZAF",
+        "EGY"
+      ],
+      "color": "#14b8a6",
+      "description": "多邊對沖資源、能源定價與 AI 算力投資的關鍵第三極勢力。"
+    }
+  ],
+  "branches": [
+    {
+      "id": "baseline_2030",
+      "name": "基準演化：分段去風險與算力電力長跑 (50%)",
+      "probability": 0.5,
+      "color": "#3b82f6",
+      "summary": "中美維持「小院高牆＋危機護欄」的受控競爭：雙方持續投入核電／AI 算力與低軌星座，東協與印度在兩極間擴大製造承接紅利。",
+      "forkFromEventId": "E12",
+      "events": [
+        {
+          "id": "B1_01",
+          "stage": "2027 · 基準分支",
+          "date": "2027-06-15",
+          "title": "[基準] 歐盟 AI 與碳關稅規則全面生效，美歐中三軌標準定型",
+          "level": "L3",
+          "category": "industrial_policy",
+          "regime": "lose_lose",
+          "mag": 1.15,
+          "cred": 0.85,
+          "origin": "DEU",
+          "arcs": [
+            "USA",
+            "CHN",
+            "FRA"
+          ],
+          "impacts": [
+            {
+              "dim": "D3",
+              "gamma": 0.55,
+              "dirA": 1,
+              "sigA": 0.4,
+              "dirB": -1,
+              "sigB": 0.55
+            },
+            {
+              "dim": "D2",
+              "gamma": 0.45,
+              "dirA": -1,
+              "sigA": 0.35,
+              "dirB": -1,
+              "sigB": 0.6
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "DEU",
+              "dSec": -4,
+              "dEco": -6
+            },
+            {
+              "iso": "IND",
+              "dSec": 2,
+              "dEco": 6
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：透過盟友標準協調維持高階 AI 規範主導，但歐盟數位稅與自主規則造成摩擦。",
+            "b": "中方視角：加速在東協與中東輸出綠電與成熟製程標準，對沖歐美碳壁壘。",
+            "n": "推演拆解：歐盟自主度上升，雙邊經貿摩擦維持溫和可控的雙輸消耗。"
+          },
+          "sources": [
+            "2026-2030 Baseline Branch"
+          ]
+        },
+        {
+          "id": "B1_02",
+          "stage": "2028 · 基準分支",
+          "date": "2028-11-20",
+          "title": "[基準] 美國 SMR 核電商轉支援 AI 資料中心 vs 中國特高壓綠電網完工",
+          "level": "L3",
+          "category": "energy_logistics",
+          "regime": "win_win",
+          "mag": 1.25,
+          "cred": 0.85,
+          "isAnchor": true,
+          "origin": "USA",
+          "arcs": [
+            "CHN",
+            "SAU",
+            "IND"
+          ],
+          "impacts": [
+            {
+              "dim": "D3",
+              "gamma": 0.6,
+              "dirA": 1,
+              "sigA": 0.75,
+              "dirB": 1,
+              "sigB": 0.85
+            },
+            {
+              "dim": "D1",
+              "gamma": 0.4,
+              "dirA": 1,
+              "sigA": 0.75,
+              "dirB": 1,
+              "sigB": 0.65
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "SGP",
+              "dSec": 2,
+              "dEco": -4
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：突破資料中心電力瓶頸，穩固次世代 AI 訓練與推理領先。",
+            "b": "中方視角：低廉穩定綠電成本轉化為工業機器人與開源 AI 落地優勢。",
+            "n": "推演拆解：雙方在能源×算力長跑同步升級，整體淨差維持溫和拉鋸。"
+          },
+          "sources": [
+            "2026-2030 Baseline Branch"
+          ]
+        },
+        {
+          "id": "B1_03",
+          "stage": "2030 · 基準分支",
+          "date": "2030-03-15",
+          "title": "[基準] 2030 硬數據盤點：雙極長期均勢與多極對沖板塊固化",
+          "level": "L3",
+          "category": "diplomacy_proxy",
+          "regime": "win_win",
+          "mag": 1.1,
+          "cred": 0.85,
+          "isAnchor": true,
+          "origin": "SGP",
+          "arcs": [
+            "USA",
+            "CHN",
+            "IND",
+            "BRA"
+          ],
+          "impacts": [
+            {
+              "dim": "D2",
+              "gamma": 0.5,
+              "dirA": 1,
+              "sigA": 0.5,
+              "dirB": 1,
+              "sigB": 0.55
+            },
+            {
+              "dim": "D6",
+              "gamma": 0.5,
+              "dirA": 1,
+              "sigA": 0.45,
+              "dirB": 1,
+              "sigB": 0.45
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "VNM",
+              "dSec": 4,
+              "dEco": -4
+            },
+            {
+              "iso": "BRA",
+              "dSec": -2,
+              "dEco": -6
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：金融、軍力與前沿科技維持結構優勢，但無法迫使全球南方全面選邊。",
+            "b": "中方視角：穩居全球實體製造與能源轉型核心，以多邊經貿維持長期耐力。",
+            "n": "推演拆解：2030 年基準結局呈現「有限領先＋高自主第三勢力」的穩態雙極。"
+          },
+          "sources": [
+            "2026-2030 Baseline Branch"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai_quantum_leap",
+      "name": "科技躍遷：量子光通訊與太空算力突破 (30%)",
+      "probability": 0.3,
+      "color": "#10b981",
+      "summary": "2027–2030 出現跨世代技術拐點：矽光子光互連、容錯量子計算與近地軌道 AI 衛星網全面商用，顯著改寫 D1 與 D4 力學。",
+      "forkFromEventId": "E12",
+      "events": [
+        {
+          "id": "B2_01",
+          "stage": "2027 · 科技躍遷",
+          "date": "2027-09-10",
+          "title": "[躍遷] 矽光子共封裝光學與千邏輯量子位元原型機落地",
+          "level": "L4",
+          "category": "frontier_tech",
+          "regime": "win_win",
+          "mag": 1.35,
+          "cred": 0.8,
+          "origin": "USA",
+          "arcs": [
+            "TWN",
+            "NLD",
+            "CHN"
+          ],
+          "impacts": [
+            {
+              "dim": "D1",
+              "gamma": 0.65,
+              "dirA": 1,
+              "sigA": 1.0,
+              "dirB": 1,
+              "sigB": 0.55
+            },
+            {
+              "dim": "D4",
+              "gamma": 0.35,
+              "dirA": 1,
+              "sigA": 0.8,
+              "dirB": 1,
+              "sigB": 0.45
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "NLD",
+              "dSec": 6,
+              "dEco": 8
+            },
+            {
+              "iso": "TWN",
+              "dSec": 6,
+              "dEco": 10
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：算力能耗比躍升十倍並掌握後量子密碼標準，形成跨代科技護城河。",
+            "b": "中方視角：憑藉光通訊與量子保密衛星網路同步追趕，防止密碼安全出現單點缺口。",
+            "n": "推演拆解：透過 NLD→TWN→JPN/KOR 二階供應鏈網路迅速外溢，擴大美國前沿優勢。"
+          },
+          "sources": [
+            "2026-2030 Tech Leap Branch"
+          ]
+        },
+        {
+          "id": "B2_02",
+          "stage": "2028 · 科技躍遷",
+          "date": "2028-10-05",
+          "title": "[躍遷] 自主無人機與人形機器人軍民量產競賽全面加速",
+          "level": "L3",
+          "category": "industrial_capacity",
+          "regime": "win_win",
+          "mag": 1.3,
+          "cred": 0.85,
+          "origin": "CHN",
+          "arcs": [
+            "USA",
+            "JPN",
+            "KOR"
+          ],
+          "impacts": [
+            {
+              "dim": "D2",
+              "gamma": 0.5,
+              "dirA": 1,
+              "sigA": 0.55,
+              "dirB": 1,
+              "sigB": 0.95
+            },
+            {
+              "dim": "D4",
+              "gamma": 0.5,
+              "dirA": 1,
+              "sigA": 0.6,
+              "dirB": 1,
+              "sigB": 0.85
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "IDN",
+              "dSec": -2,
+              "dEco": -8
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：軟體模型與自主決策演算法領先，但硬體量產成本仍高度考驗盟友供應鏈。",
+            "b": "中方視角：以壓倒性機電與感測器供應鏈將具身智慧與無人載具規模化，對沖晶片瓶頸。",
+            "n": "推演拆解：呈現「美國演算法與太空領先 vs 中國具身硬體量產」的不對稱高強度競速。"
+          },
+          "sources": [
+            "2026-2030 Tech Leap Branch"
+          ]
+        },
+        {
+          "id": "B2_03",
+          "stage": "2030 · 科技躍遷",
+          "date": "2030-05-01",
+          "title": "[躍遷] 軌道邊緣算力星座與 6G 星地直連重塑全球資訊場",
+          "level": "L4",
+          "category": "space_tech_mil",
+          "regime": "zero_sum",
+          "mag": 1.3,
+          "cred": 0.8,
+          "isAnchor": true,
+          "origin": "USA",
+          "arcs": [
+            "CHN",
+            "AUS",
+            "GBR",
+            "SAU"
+          ],
+          "impacts": [
+            {
+              "dim": "D1",
+              "gamma": 0.45,
+              "dirA": 1,
+              "sigA": 0.9,
+              "dirB": -1,
+              "sigB": 0.35
+            },
+            {
+              "dim": "D6",
+              "gamma": 0.35,
+              "dirA": 1,
+              "sigA": 0.75,
+              "dirB": -1,
+              "sigB": 0.4
+            },
+            {
+              "dim": "D4",
+              "gamma": 0.2,
+              "dirA": 1,
+              "sigA": 0.8,
+              "dirB": -1,
+              "sigB": 0.3
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "SAU",
+              "dSec": 6,
+              "dEco": 6
+            },
+            {
+              "iso": "ARE",
+              "dSec": 8,
+              "dEco": 8
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：低軌運力結合太空算力使全球通訊與戰場情報呈現壓倒性代差。",
+            "b": "中方視角：完成萬星級國網骨幹部署，守住歐亞大陸與南方國家的獨立星網生態。",
+            "n": "推演拆解：科技躍遷分支對美國最為有利，但中東與亞太代理國仍積極保留多軌道冗餘。"
+          },
+          "sources": [
+            "2026-2030 Tech Leap Branch"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "strait_chokepoint_crisis",
+      "name": "航道與第一島鏈危機：封鎖摩擦與供應鏈斷裂 (20%)",
+      "probability": 0.2,
+      "color": "#ef4444",
+      "summary": "低機率高衝擊尾部情境：第一島鏈與關鍵海運咽喉爆發高強度封鎖對峙與全面金融制裁，觸發全球性雙輸衰退與陣營被迫選邊。",
+      "forkFromEventId": "E12",
+      "events": [
+        {
+          "id": "B3_01",
+          "stage": "2027 · 危機分支",
+          "date": "2027-08-18",
+          "title": "[危機] 第一島鏈灰色隔離演習與半導體海空運保險驟停",
+          "level": "L4",
+          "category": "military_proxy",
+          "regime": "lose_lose",
+          "mag": 1.45,
+          "cred": 0.75,
+          "origin": "TWN",
+          "arcs": [
+            "USA",
+            "CHN",
+            "JPN",
+            "PHL"
+          ],
+          "impacts": [
+            {
+              "dim": "D2",
+              "gamma": 0.5,
+              "dirA": -1,
+              "sigA": 0.85,
+              "dirB": -1,
+              "sigB": 0.9
+            },
+            {
+              "dim": "D4",
+              "gamma": 0.5,
+              "dirA": -1,
+              "sigA": 0.55,
+              "dirB": -1,
+              "sigB": 0.6
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "TWN",
+              "dSec": 10,
+              "dEco": 16
+            },
+            {
+              "iso": "PHL",
+              "dSec": 12,
+              "dEco": 14
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：啟動印太聯合護航與戰略晶片庫存管制，但科技股與通膨承受劇烈衝擊。",
+            "b": "中方視角：測試美日菲聯防極限並迫使區域航運改道，但外貿與金融結算遭受重大反噬。",
+            "n": "推演拆解：典型劇烈雙輸衝擊，並經 TWN→JPN/KOR 二階供應鏈走廊快速震盪東北亞。"
+          },
+          "sources": [
+            "2026-2030 Tail-Risk Crisis Branch"
+          ]
+        },
+        {
+          "id": "B3_02",
+          "stage": "2028 · 危機分支",
+          "date": "2028-02-12",
+          "title": "[危機] G7 全面金融二級制裁 vs 關鍵礦產與原料藥全面反制",
+          "level": "L4",
+          "category": "export_control_sanction",
+          "regime": "lose_lose",
+          "mag": 1.4,
+          "cred": 0.75,
+          "origin": "USA",
+          "arcs": [
+            "CHN",
+            "DEU",
+            "SGP",
+            "SAU"
+          ],
+          "impacts": [
+            {
+              "dim": "D2",
+              "gamma": 0.45,
+              "dirA": -1,
+              "sigA": 0.7,
+              "dirB": -1,
+              "sigB": 0.95
+            },
+            {
+              "dim": "D3",
+              "gamma": 0.35,
+              "dirA": -1,
+              "sigA": 0.65,
+              "dirB": -1,
+              "sigB": 0.55
+            },
+            {
+              "dim": "D6",
+              "gamma": 0.2,
+              "dirA": -1,
+              "sigA": 0.55,
+              "dirB": -1,
+              "sigB": 0.65
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "DEU",
+              "dSec": 10,
+              "dEco": 22
+            },
+            {
+              "iso": "SGP",
+              "dSec": 6,
+              "dEco": 12
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：動用美元清算系統迫使盟友強制脫鉤，但全球醫療原料與稀土出現短期斷供。",
+            "b": "中方視角：以稀土、電池材料與原料藥反制，並擴大本幣與非美元大宗結算圈。",
+            "n": "推演拆解：雙方絕對國力同步大幅下修，歐洲被迫縮減對沖空間，但全球南方加速去美元化。"
+          },
+          "sources": [
+            "2026-2030 Tail-Risk Crisis Branch"
+          ]
+        },
+        {
+          "id": "B3_03",
+          "stage": "2029 · 危機分支",
+          "date": "2029-09-01",
+          "title": "[危機] 危機降溫後形成「兩套平行供應鏈與雙元結算體系」",
+          "level": "L3",
+          "category": "diplomacy_proxy",
+          "regime": "lose_lose",
+          "mag": 1.2,
+          "cred": 0.75,
+          "isAnchor": true,
+          "origin": "IND",
+          "arcs": [
+            "USA",
+            "CHN",
+            "SAU",
+            "BRA"
+          ],
+          "impacts": [
+            {
+              "dim": "D2",
+              "gamma": 0.55,
+              "dirA": -1,
+              "sigA": 0.45,
+              "dirB": -1,
+              "sigB": 0.6
+            },
+            {
+              "dim": "D6",
+              "gamma": 0.45,
+              "dirA": -1,
+              "sigA": 0.35,
+              "dirB": -1,
+              "sigB": 0.45
+            }
+          ],
+          "proxyShifts": [
+            {
+              "iso": "IND",
+              "dSec": -4,
+              "dEco": 10
+            },
+            {
+              "iso": "SAU",
+              "dSec": -6,
+              "dEco": -8
+            }
+          ],
+          "perspectives": {
+            "a": "美方視角：重建「友岸」安全供應鏈，但全球效率永久折損且財政赤字攀升。",
+            "b": "中方視角：在歐亞與全球南方建立獨立內循環體系，但面臨長期外部封鎖與成長放緩。",
+            "n": "推演拆解：危機分支最凸顯「高張力雙輸」風險——淨差未必大幅擴大，但雙方絕對國力皆明顯受創。"
+          },
+          "sources": [
+            "2026-2030 Tail-Risk Crisis Branch"
+          ]
+        }
+      ]
+    }
+  ]
 }
