@@ -76,8 +76,13 @@ function computeExpectedOutputs() {
     });
   }
 
-  // Preferred default order: us_cn first, cold_war second, then others alphabetically
-  const priority = { us_cn_2022_2026: 0, cold_war_1947_1991: 1, game_mod_template: 2 };
+  // Preferred default order: us_cn first, cold_war second, us_jp third, then game_mod & others
+  const priority = {
+    us_cn_2022_2026: 0,
+    cold_war_1947_1991: 1,
+    us_jp_1980_1995: 2,
+    game_mod_template: 3,
+  };
   manifestEntries.sort(
     (a, b) => (priority[a.id] ?? 99) - (priority[b.id] ?? 99) || a.id.localeCompare(b.id)
   );

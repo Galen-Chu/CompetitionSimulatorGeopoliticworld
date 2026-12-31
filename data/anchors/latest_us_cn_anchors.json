@@ -1,0 +1,120 @@
+{
+  "generatedAt": "2026-12-31T12:43:37.793257+00:00",
+  "mode": "offline-fixture",
+  "actors": [
+    "USA",
+    "CHN"
+  ],
+  "normalizedDimensionAnchors": {
+    "USA": {
+      "D1": 83.51,
+      "D2": 69.09,
+      "D3": 77.86,
+      "D4": 86.6,
+      "D6": 67.0
+    },
+    "CHN": {
+      "D1": 58.11,
+      "D2": 91.63,
+      "D3": 31.14,
+      "D4": 24.6,
+      "D6": 68.0
+    }
+  },
+  "observations": {
+    "USA": [
+      {
+        "dim": "D1",
+        "indicator": "GB.XPD.RSDV.GD.ZS",
+        "label": "R&D expenditure (% of GDP)",
+        "year": "2023",
+        "rawValue": 3.59,
+        "normalizedScore": 83.51,
+        "source": "World Bank WDI (fixture)"
+      },
+      {
+        "dim": "D2",
+        "indicator": "NY.GDP.MKTP.PP.CD",
+        "label": "GDP, PPP (current international $)",
+        "year": "2024",
+        "rawValue": 29180000000000.0,
+        "normalizedScore": 69.09,
+        "source": "World Bank WDI (fixture)"
+      },
+      {
+        "dim": "D3",
+        "indicator": "EG.USE.PCAP.KG.OE",
+        "label": "Energy use (kg oil equivalent per capita)",
+        "year": "2023",
+        "rawValue": 6450.0,
+        "normalizedScore": 77.86,
+        "source": "Energy Institute / WDI (fixture)"
+      },
+      {
+        "dim": "D4",
+        "indicator": "MS.MIL.XPND.CD",
+        "label": "Military expenditure (current USD)",
+        "year": "2024",
+        "rawValue": 916000000000.0,
+        "normalizedScore": 86.6,
+        "source": "SIPRI / WDI (fixture)"
+      },
+      {
+        "dim": "D6",
+        "indicator": "SP.DYN.LE00.IN",
+        "label": "Life expectancy at birth (years)",
+        "year": "2023",
+        "rawValue": 78.4,
+        "normalizedScore": 67.0,
+        "source": "World Bank WDI (fixture)"
+      }
+    ],
+    "CHN": [
+      {
+        "dim": "D1",
+        "indicator": "GB.XPD.RSDV.GD.ZS",
+        "label": "R&D expenditure (% of GDP)",
+        "year": "2023",
+        "rawValue": 2.65,
+        "normalizedScore": 58.11,
+        "source": "World Bank WDI (fixture)"
+      },
+      {
+        "dim": "D2",
+        "indicator": "NY.GDP.MKTP.PP.CD",
+        "label": "GDP, PPP (current international $)",
+        "year": "2024",
+        "rawValue": 37070000000000.0,
+        "normalizedScore": 91.63,
+        "source": "World Bank WDI (fixture)"
+      },
+      {
+        "dim": "D3",
+        "indicator": "EG.USE.PCAP.KG.OE",
+        "label": "Energy use (kg oil equivalent per capita)",
+        "year": "2023",
+        "rawValue": 3180.0,
+        "normalizedScore": 31.14,
+        "source": "Energy Institute / WDI (fixture)"
+      },
+      {
+        "dim": "D4",
+        "indicator": "MS.MIL.XPND.CD",
+        "label": "Military expenditure (current USD)",
+        "year": "2024",
+        "rawValue": 296000000000.0,
+        "normalizedScore": 24.6,
+        "source": "SIPRI / WDI (fixture)"
+      },
+      {
+        "dim": "D6",
+        "indicator": "SP.DYN.LE00.IN",
+        "label": "Life expectancy at birth (years)",
+        "year": "2023",
+        "rawValue": 78.6,
+        "normalizedScore": 68.0,
+        "source": "World Bank WDI (fixture)"
+      }
+    ]
+  }
+}
