@@ -8,9 +8,11 @@ import {
   DIMENSIONS,
   LEVEL_CONFIG,
   compareScenarios,
+  evaluateClosedLoopTimeline,
   evaluateFullTimeline,
   evaluateScenarioAt,
   injectEvent,
+  runBacktestBenchmark,
   runMetaCalibration,
   saturationFactor,
 } from "../src/index.ts";
@@ -157,5 +159,20 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     assert.equal(cmp.dimensionGaps.length, 6);
     assert.ok(cmp.modernHedgingCount > cmp.benchmarkHedgingCount);
     assert.ok(cmp.gapCosineSimilarity >= -1 && cmp.gapCosineSimilarity <= 1);
+  });
+
+  it("Route A: walk-forward closed-loop calibration reduces RMSE on Cold War ground-truth anchors", () => {
+    assert.ok(coldWar.groundTruthAnchors && coldWar.groundTruthAnchors.length >= 5);
+    const closed = evaluateClosedLoopTimeline(coldWar);
+    assert.equal(closed.snapshots.length, coldWar.events.length);
+    assert.ok(Object.keys(closed.finalCategoryWeights).length >= 2);
+    for (const w of Object.values(closed.finalCategoryWeights)) {
+      assert.ok(w >= 0.7 && w <= 1.3);
+    }
+
+    const backtest = runBacktestBenchmark(coldWar);
+    assert.equal(backtest.anchorCount, coldWar.groundTruthAnchors.length);
+    assert.ok(backtest.calibratedRmse < backtest.baselineRmse);
+    assert.ok(backtest.rmseImprovementPct > 0);
   });
 });

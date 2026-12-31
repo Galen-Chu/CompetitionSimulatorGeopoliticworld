@@ -132,6 +132,7 @@ export interface ScenarioDefinition {
   proxies: Record<string, ProxyCountryDefinition>;
   events: GeopoliticalEvent[];
   calibration?: CalibrationScenarioConfig;
+  groundTruthAnchors?: GroundTruthAnchor[];
 }
 
 export interface EvaluationOptions {
@@ -224,3 +225,38 @@ export interface CrossEraComparison {
   /** Cosine similarity [-1, 1] between the 6D net-gap profiles of the two eras. */
   gapCosineSimilarity: number;
 }
+
+export interface GroundTruthAnchor {
+  eventId: string;
+  date: string;
+  side: "A" | "B";
+  dim: DimensionId;
+  observedScore: number;
+  source?: string;
+}
+
+export interface ClosedLoopAnchorDiagnostic {
+  eventId: string;
+  date: string;
+  side: "A" | "B";
+  dim: DimensionId;
+  observedScore: number;
+  baselinePred: number;
+  calibratedPred: number;
+  baselineError: number;
+  calibratedError: number;
+  weightsAfter: Record<string, number>;
+}
+
+export interface ClosedLoopBacktestResult {
+  scenarioId: string;
+  anchorCount: number;
+  baselineRmse: number;
+  calibratedRmse: number;
+  baselineMae: number;
+  calibratedMae: number;
+  rmseImprovementPct: number;
+  finalCategoryWeights: Record<string, number>;
+  diagnostics: ClosedLoopAnchorDiagnostic[];
+}
+

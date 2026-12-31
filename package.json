@@ -13,7 +13,9 @@
     "test": "node --test packages/core/test/engine.test.ts",
     "validate:scenarios": "python3 scripts/validate_scenarios.py",
     "calibrate:demo": "python3 scripts/calibrate_weights.py --demo",
-    "check": "npm run check:web-sync && npm test && npm run validate:scenarios && npm run calibrate:demo"
+    "backtest": "node scripts/run_backtest.mjs",
+    "fetch:anchors:demo": "python3 scripts/fetch_open_data.py --offline-demo",
+    "check": "npm run check:web-sync && npm test && npm run validate:scenarios && npm run calibrate:demo && npm run backtest && npm run fetch:anchors:demo"
   },
   "keywords": [
     "geopolitics",

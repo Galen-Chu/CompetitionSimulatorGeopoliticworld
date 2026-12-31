@@ -9,6 +9,10 @@ export {
   evaluateFullTimeline,
   injectEvent,
 } from "./engine.ts";
-export { runMetaCalibration } from "./calibration.ts";
+export {
+  evaluateClosedLoopTimeline,
+  runBacktestBenchmark,
+  runMetaCalibration,
+} from "./calibration.ts";
 export type { CalibrationOptions } from "./calibration.ts";
 export { compareScenarios } from "./comparison.ts";

@@ -10,6 +10,10 @@ export {
   evaluateFullTimeline,
   injectEvent,
 } from "./engine.js";
-export { runMetaCalibration } from "./calibration.js";
+export {
+  evaluateClosedLoopTimeline,
+  runBacktestBenchmark,
+  runMetaCalibration,
+} from "./calibration.js";
                                                            
 export { compareScenarios } from "./comparison.js";

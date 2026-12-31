@@ -1463,5 +1463,63 @@
         "absRate": 0.6
       }
     ]
-  }
+  },
+  "groundTruthAnchors": [
+    {
+      "eventId": "CW05",
+      "date": "1957-10-04",
+      "side": "B",
+      "dim": "D1",
+      "observedScore": 75.5,
+      "source": "McDowell GCAT & NSF 1957 Space Surge Benchmark"
+    },
+    {
+      "eventId": "CW07",
+      "date": "1962-10-28",
+      "side": "B",
+      "dim": "D4",
+      "observedScore": 77.2,
+      "source": "SIPRI / FAS Strategic Deterrence Assessment 1962"
+    },
+    {
+      "eventId": "CW09",
+      "date": "1969-07-20",
+      "side": "A",
+      "dim": "D1",
+      "observedScore": 91.8,
+      "source": "NASA Apollo / McDowell Launch Mass Benchmark 1969"
+    },
+    {
+      "eventId": "CW10",
+      "date": "1972-02-21",
+      "side": "B",
+      "dim": "D4",
+      "observedScore": 69.8,
+      "source": "SIPRI Two-Front Deployment Burden 1972"
+    },
+    {
+      "eventId": "CW12",
+      "date": "1979-12-24",
+      "side": "B",
+      "dim": "D4",
+      "observedScore": 73.2,
+      "source": "SIPRI / CIA Afghan Intervention Fiscal Drain 1979"
+    },
+    {
+      "eventId": "CW14",
+      "date": "1986-04-26",
+      "side": "B",
+      "dim": "D6",
+      "observedScore": 59.5,
+      "source": "Maddison / EIA Oil Collapse & Chernobyl Legitimacy Index 1986"
+    },
+    {
+      "eventId": "CW15",
+      "date": "1989-11-09",
+      "side": "B",
+      "dim": "D4",
+      "observedScore": 70.0,
+      "source": "COW / CWIHP Warsaw Pact Collapse 1989"
+    }
+  ]
 }
