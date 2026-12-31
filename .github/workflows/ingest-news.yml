@@ -1,0 +1,94 @@
+name: Daily US-China Real-Time News Ingestion
+
+on:
+  schedule:
+    # Run daily at 02:00 UTC (10:00 Asia/Taipei)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Ingestion mode (live or offline-demo)"
+        required: false
+        default: "live"
+        type: choice
+        options:
+          - live
+          - offline-demo
+      lookback_hours:
+        description: "Lookback window in hours"
+        required: false
+        default: "36"
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  ingest-and-propose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ingest, cluster, and score US-China news candidates (Dual-Mode)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+        run: |
+          MODE="${{ github.event.inputs.mode || 'live' }}"
+          HOURS="${{ github.event.inputs.lookback_hours || '36' }}"
+          if [ "$MODE" = "offline-demo" ]; then
+            python3 scripts/ingest_news.py --offline-demo --out data/news/raw_clusters.json
+          else
+            python3 scripts/ingest_news.py --live --lookback-hours "$HOURS" --out data/news/raw_clusters.json
+          fi
+          python3 scripts/score_news_events.py \
+            --clusters data/news/raw_clusters.json \
+            --scenario scenarios/us_cn_2022_2026.json \
+            --out data/news/latest_candidates.json
+
+      - name: Check for qualifying L2+ candidates and rebuild web news inbox
+        id: check
+        run: |
+          COUNT=$(python3 -c 'import json; d=json.load(open("data/news/latest_candidates.json")); print(d.get("candidateCount", 0))')
+          echo "candidate_count=$COUNT" >> "$GITHUB_OUTPUT"
+          if [ "$COUNT" -eq 0 ]; then
+            echo "No qualifying L2+ new events today. Skipping PR."
+            exit 0
+          fi
+          npm run build:web
+          node scripts/preview_news_impact.mjs --markdown > /tmp/news_pr_body.md
+          cat /tmp/news_pr_body.md
+
+      - name: Open human-in-the-loop Review PR if candidates changed
+        if: steps.check.outputs.candidate_count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- data/news/latest_candidates.json web/news/latest_candidates.json; then
+            echo "Candidate inbox unchanged from main. Skipping PR."
+            exit 0
+          fi
+          BRANCH="chore/daily-news-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add data/news/latest_candidates.json web/news/latest_candidates.json
+          git commit -m "chore(news): daily US-China candidate events ($(date -u +%Y-%m-%d))"
+          git push -u origin "$BRANCH"
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "chore(news): Daily US-China News Candidates ($(date -u +%Y-%m-%d))" \
+            --body-file /tmp/news_pr_body.md

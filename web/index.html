@@ -101,7 +101,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)]">大國博弈戰情儀表板</h1>
-            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v2.0 · Multipolar & Mod SDK</span>
+            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v2.1 · Live News & Multipolar</span>
           </div>
           <p id="era-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">六大國力維度 × 雙軌計分（絕對／相對）× 代理國安全與經貿雙軸光譜 × 硬數據後設校正</p>
         </div>
@@ -132,6 +132,7 @@
           <button onclick="openSimulator()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition">+ 模擬突發新聞</button>
           <button onclick="runOneBotTurn()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition" title="使用內建紅藍策略 AI (SwingProxyBot vs WeakestDimensionBot) 推進一回合並檢核動態觸發器">AI 推演一回合</button>
           <button id="btn-play-mode" onclick="togglePlayableDeck()" class="px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium transition hover:opacity-90" title="開啟可玩雙極大戰略沙盤：選擇陣營、分配行動點 (AP) 並與 AI 對決">大戰略對決模式</button>
+          <button id="btn-news-inbox" onclick="toggleNewsInbox()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition" title="檢視每日自動擷取之中美候選新聞（GDELT + 多立場 RSS）並一鍵預覽試算">即時情報 (<span id="news-inbox-count">0</span>)</button>
           <label class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition cursor-pointer" title="載入自訂 JSON 劇本或遊戲模組（亦支援直接拖曳 JSON 檔至視窗）">
             匯入劇本 JSON
             <input id="mod-file-input" type="file" accept=".json,application/json" class="hidden" onchange="handleModFileUpload(event)" />
@@ -141,6 +142,19 @@
         </div>
       </div>
     </header>
+
+    <!-- Live News Candidate Inbox Drawer (v2.1 Phase 2) -->
+    <section id="news-inbox-drawer" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 space-y-3 text-xs shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-semibold text-sm text-[var(--foreground)]">即時新聞情報收件匣（Live News Inbox）</span>
+          <span id="news-inbox-meta" class="px-2 py-0.5 rounded font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">載入中...</span>
+        </div>
+        <button onclick="toggleNewsInbox()" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]">✕</button>
+      </div>
+      <div id="news-inbox-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+      <div id="news-inbox-digest" class="text-[11px] text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]"></div>
+    </section>
 
     <!-- Playable Grand-Strategy Command Deck (v1.5 Direction B) -->
     <section id="playable-deck" class="hidden bg-[var(--card)] border border-[var(--primary)] rounded-xl p-3.5 sm:p-4 space-y-3 text-xs shadow-lg">
@@ -3113,6 +3127,99 @@ function renderPlayableDeck() {
   }
 }
 
+// ============================================================================
+// 8. LIVE NEWS CANDIDATE INBOX (v2.1 Phase 2)
+// ============================================================================
+const newsInbox = {
+  open: false,
+  payload: null,
+  injectedIds: new Set(),
+};
+
+function toggleNewsInbox() {
+  newsInbox.open = !newsInbox.open;
+  document.getElementById("news-inbox-drawer").classList.toggle("hidden", !newsInbox.open);
+  if (newsInbox.open) renderNewsInbox();
+}
+
+function renderNewsInbox() {
+  const countEl = document.getElementById("news-inbox-count");
+  const metaEl = document.getElementById("news-inbox-meta");
+  const listEl = document.getElementById("news-inbox-list");
+  const digestEl = document.getElementById("news-inbox-digest");
+  if (!newsInbox.payload) {
+    if (countEl) countEl.textContent = "0";
+    if (metaEl) metaEl.textContent = "尚未載入候選情報";
+    if (listEl) listEl.innerHTML = `<div class="text-[var(--muted-foreground)]">尚未找到 <code>web/news/latest_candidates.json</code>（執行每日排程或 <code>npm run news:demo</code> 即可產生）。</div>`;
+    return;
+  }
+  const p = newsInbox.payload;
+  const cands = p.candidates || [];
+  if (countEl) countEl.textContent = String(cands.length);
+  if (metaEl) metaEl.textContent = `評分引擎：${p.scorerEngine} · 來源模式：${p.sourceMode} · L2+ 候選 ${cands.length} 筆`;
+
+  if (cands.length === 0) {
+    listEl.innerHTML = `<div class="text-[var(--muted-foreground)]">今日無達 L2+ 門檻之中美新事件（已過濾低訊號 L1 雜訊）。</div>`;
+  } else {
+    listEl.innerHTML = cands.map((item, idx) => {
+      const ev = item.event;
+      const rMeta = regimeMeta(ev.regime);
+      const already = newsInbox.injectedIds.has(ev.id);
+      return `
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="font-mono text-[var(--muted-foreground)]">${ev.date} · ${ev.level} · 可信度 ${ev.cred.toFixed(2)} (${item.sourceCount} 源)</span>
+            <span class="px-1.5 py-0.5 rounded font-medium" style="${rMeta.style}">${rMeta.label}</span>
+          </div>
+          <div class="font-semibold text-[var(--foreground)]">${ev.title}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)]">${ev.perspectives.n}</div>
+          ${item.reviewWarning ? `<div class="text-[11px]" style="color:#d97706">⚠ ${item.reviewWarning}</div>` : ""}
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]">
+            <span class="font-mono text-[10px] text-[var(--muted-foreground)]">來源：${(ev.sources || []).join(" · ")}</span>
+            <button onclick="injectCandidateNews(${idx})" ${already ? "disabled" : ""} class="px-2.5 py-1 rounded font-medium transition ${already ? 'border border-[var(--border)] text-[var(--muted-foreground)] opacity-60' : 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90'}">
+              ${already ? "✓ 已試算注入" : "試算注入中美時間軸 →"}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  const l1Count = (p.l1Digest || []).length;
+  digestEl.textContent = l1Count > 0
+    ? `已自動過濾 ${l1Count} 筆單一來源／L1 口頭表態至每日摘要（未寫入主時間軸以避免雜訊膨脹）。`
+    : "所有候選叢集皆已通過跨來源與層級檢核。";
+}
+
+function injectCandidateNews(idx) {
+  const item = newsInbox.payload?.candidates?.[idx];
+  const targetId = newsInbox.payload?.targetScenarioId || "us_cn_2022_2026";
+  if (!item || !ERA_DATA[targetId]) return;
+  const ev = item.event;
+  ERA_DATA[targetId] = injectEvent(ERA_DATA[targetId], ev);
+  newsInbox.injectedIds.add(ev.id);
+  setEra(targetId);
+  const newIdx = ERA_DATA[targetId].events.findIndex((e) => e.id === ev.id);
+  if (newIdx >= 0) state.timelineIdx = newIdx;
+  switchRightTab("events");
+  renderAll();
+  renderNewsInbox();
+  showToast(`已將候選新聞「${ev.title}」試算注入時間軸（不影響主劇本原始檔）`);
+}
+
+async function loadNewsInbox() {
+  try {
+    const resp = await fetch("./news/latest_candidates.json");
+    if (!resp.ok) return;
+    newsInbox.payload = await resp.json();
+    const countEl = document.getElementById("news-inbox-count");
+    if (countEl) countEl.textContent = String((newsInbox.payload.candidates || []).length);
+    if (newsInbox.open) renderNewsInbox();
+  } catch {
+    // Optional feed; keep silent if unavailable
+  }
+}
+
 // Expose inline HTML event handlers onto window for ES Module scope
 Object.assign(window, {
   setEra,
@@ -3148,6 +3255,8 @@ Object.assign(window, {
   loadPlayableSession,
   renderPlayableDeck,
   loadBranchIntoPlayable,
+  toggleNewsInbox,
+  injectCandidateNews,
   toggleTheme,
   renderAll,
 });
@@ -3176,6 +3285,7 @@ async function boot() {
       setEra(SCENARIO_ORDER[0]);
       setViewMode("3d");
     }
+    loadNewsInbox();
   } catch (err) {
     console.error("Scenario manifest load failed:", err);
     document.getElementById("scenario-switcher").innerHTML =
