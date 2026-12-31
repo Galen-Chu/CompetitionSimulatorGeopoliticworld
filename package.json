@@ -1,17 +1,22 @@
 {
-  "name": "competition-simulator-world",
-  "version": "1.0.0",
+  "name": "competitionsimulatorgeopoliticworld",
+  "version": "1.3.0",
   "private": false,
   "type": "module",
-  "description": "Bipolar Geopolitics & Rivalry Simulation Engine (US-China 2022-2026 & Cold War 1947-1991) with pluggable JSON game-mod scenarios, TypeScript core, and Python meta-calibration scripts.",
+  "description": "Bipolar Geopolitics & Rivalry Simulation Engine (US-China 2022-2026, Cold War 1947-1991, and Game-Mod SDK) with unified browser core, closed-loop Meta-Calibration, and turn-based bot sandbox.",
   "exports": {
     ".": "./packages/core/src/index.ts"
   },
   "scripts": {
+    "build:web": "node scripts/build_web.mjs",
+    "check:web-sync": "node scripts/build_web.mjs --check",
     "test": "node --test packages/core/test/engine.test.ts",
     "validate:scenarios": "python3 scripts/validate_scenarios.py",
     "calibrate:demo": "python3 scripts/calibrate_weights.py --demo",
-    "check": "npm test && npm run validate:scenarios && npm run calibrate:demo"
+    "backtest": "node scripts/run_backtest.mjs",
+    "fetch:anchors:demo": "python3 scripts/fetch_open_data.py --offline-demo",
+    "sim:bots": "node scripts/run_bot_match.mjs",
+    "check": "npm run check:web-sync && npm test && npm run validate:scenarios && npm run calibrate:demo && npm run backtest && npm run fetch:anchors:demo && npm run sim:bots"
   },
   "keywords": [
     "geopolitics",

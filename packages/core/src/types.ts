@@ -132,6 +132,9 @@ export interface ScenarioDefinition {
   proxies: Record<string, ProxyCountryDefinition>;
   events: GeopoliticalEvent[];
   calibration?: CalibrationScenarioConfig;
+  groundTruthAnchors?: GroundTruthAnchor[];
+  triggers?: ScenarioTrigger[];
+  visualLayers?: ScenarioVisualLayers;
 }
 
 export interface EvaluationOptions {
@@ -224,3 +227,136 @@ export interface CrossEraComparison {
   /** Cosine similarity [-1, 1] between the 6D net-gap profiles of the two eras. */
   gapCosineSimilarity: number;
 }
+
+export interface GroundTruthAnchor {
+  eventId: string;
+  date: string;
+  side: "A" | "B";
+  dim: DimensionId;
+  observedScore: number;
+  source?: string;
+}
+
+export interface ClosedLoopAnchorDiagnostic {
+  eventId: string;
+  date: string;
+  side: "A" | "B";
+  dim: DimensionId;
+  observedScore: number;
+  baselinePred: number;
+  calibratedPred: number;
+  baselineError: number;
+  calibratedError: number;
+  weightsAfter: Record<string, number>;
+}
+
+export interface ClosedLoopBacktestResult {
+  scenarioId: string;
+  anchorCount: number;
+  baselineRmse: number;
+  calibratedRmse: number;
+  baselineMae: number;
+  calibratedMae: number;
+  rmseImprovementPct: number;
+  finalCategoryWeights: Record<string, number>;
+  diagnostics: ClosedLoopAnchorDiagnostic[];
+}
+
+export type TriggerCondition =
+  | { kind: "proxy_tension_gte"; iso: string; threshold: number }
+  | { kind: "proxy_composite_gte"; iso: string; threshold: number }
+  | { kind: "proxy_composite_lte"; iso: string; threshold: number }
+  | { kind: "power_spread_gte"; threshold: number }
+  | { kind: "power_spread_lte"; threshold: number }
+  | { kind: "dimension_below"; side: "A" | "B"; dim: DimensionId; threshold: number };
+
+export interface ScenarioTrigger {
+  id: string;
+  name: string;
+  once?: boolean;
+  condition: TriggerCondition;
+  eventTemplate: Omit<GeopoliticalEvent, "id" | "date">;
+}
+
+export interface OrbitalRingDef {
+  side: "A" | "B";
+  r: number;
+  inc: number;
+  raan: number;
+  count: number;
+  speed: number;
+  color: string;
+}
+
+export interface OrbitalStationDef {
+  name: string;
+  side: "A" | "B";
+  r: number;
+  inc: number;
+  raan: number;
+  speed: number;
+  phase: number;
+  desc: string;
+}
+
+export interface PolarSiteDef {
+  id: string;
+  name: string;
+  pole: "N" | "S";
+  lon: number;
+  lat: number;
+  side: "A" | "B" | "H";
+  desc: string;
+}
+
+export interface ChokepointDef {
+  id: string;
+  name: string;
+  xy: [number, number];
+}
+
+export interface ScenarioVisualLayers {
+  chokepoints?: ChokepointDef[];
+  polarSites?: PolarSiteDef[];
+  orbitalLayers?: {
+    statA: string;
+    statB: string;
+    leo: OrbitalRingDef[];
+    meo: OrbitalRingDef[];
+    stations: OrbitalStationDef[];
+  };
+}
+
+export interface GameAction {
+  actor: "A" | "B";
+  title: string;
+  dim: DimensionId;
+  level?: EventLevel;
+  category?: string;
+  regime?: GameRegime;
+  mag?: number;
+  cred?: number;
+  targetProxyIso?: string;
+  dSec?: number;
+  dEco?: number;
+}
+
+export interface TurnStepResult {
+  turn: number;
+  date: string;
+  snapshot: PowerSnapshot;
+  firedTriggers: string[];
+  injectedEvents: GeopoliticalEvent[];
+}
+
+export interface SerializedSessionState {
+  version: string;
+  turn: number;
+  seed: number;
+  rngState: number;
+  daysPerTurn: number;
+  firedTriggerIds: string[];
+  scenario: ScenarioDefinition;
+}
+
+

@@ -156,5 +156,86 @@
       { "cat": "L3 Relay Embargo", "contrib": -1.80, "wOld": 1.00, "absRate": 1.0 },
       { "cat": "L3 Belt Shipyard Expansion", "contrib": 2.10, "wOld": 1.00, "absRate": 0.6 }
     ]
+  },
+  "triggers": [
+    {
+      "id": "TRG_JOVIAN_SHOWDOWN",
+      "name": "Jovian Neutrality Crisis",
+      "once": true,
+      "condition": { "kind": "proxy_tension_gte", "iso": "JUP", "threshold": 100 },
+      "eventTemplate": {
+        "stage": "Dynamic Trigger · Proxy Crisis",
+        "title": "[連鎖事件] 木星船塢中立危機：安全與經貿撕裂引發軌道封鎖",
+        "level": "L3",
+        "category": "triggered_crisis",
+        "regime": "lose_lose",
+        "mag": 1.2,
+        "cred": 1.0,
+        "origin": "JUP",
+        "arcs": ["SOL", "SYN"],
+        "impacts": [
+          { "dim": "D2", "gamma": 0.6, "dirA": -1, "sigA": 0.55, "dirB": -1, "sigB": 0.65 },
+          { "dim": "D4", "gamma": 0.4, "dirA": -1, "sigA": 0.40, "dirB": -1, "sigB": 0.40 }
+        ],
+        "proxyShifts": [{ "iso": "JUP", "dSec": -15, "dEco": 10 }],
+        "perspectives": {
+          "a": "Sol View: Extreme hedging tension forced emergency orbital patrol rules.",
+          "b": "Syndicate View: Supply chain disruption exposes Sol's overextension.",
+          "n": "Engine Trigger: Automatically fired when JUP hedgingTension >= 100."
+        },
+        "sources": ["Dynamic Trigger Engine"]
+      }
+    },
+    {
+      "id": "TRG_OUTER_SWARM",
+      "name": "Outer Rim Asymmetric Drone Counter-Offensive",
+      "once": true,
+      "condition": { "kind": "power_spread_gte", "threshold": 4.0 },
+      "eventTemplate": {
+        "stage": "Dynamic Trigger · Asymmetric Counter",
+        "title": "[連鎖事件] 外環無人艦隊不對稱反制：拉低內星系領先差距",
+        "level": "L3",
+        "category": "triggered_asymmetric",
+        "regime": "zero_sum",
+        "mag": 1.25,
+        "cred": 0.95,
+        "origin": "SYN",
+        "arcs": ["SOL", "MRS"],
+        "impacts": [
+          { "dim": "D4", "gamma": 0.55, "dirA": -1, "sigA": 0.55, "dirB": 1, "sigB": 0.85 },
+          { "dim": "D1", "gamma": 0.45, "dirA": -1, "sigA": 0.35, "dirB": 1, "sigB": 0.70 }
+        ],
+        "proxyShifts": [{ "iso": "CER", "dSec": -10, "dEco": -8 }],
+        "perspectives": {
+          "a": "Sol View: Syndicate deploys mass-produced autonomous swarms to contest chokepoints.",
+          "b": "Syndicate View: Asymmetric doctrine offsets Sol's early core lead.",
+          "n": "Engine Trigger: Automatically fired when totalAbsA - totalAbsB >= 4.0."
+        },
+        "sources": ["Dynamic Trigger Engine"]
+      }
+    }
+  ],
+  "visualLayers": {
+    "polarSites": [
+      { "id": "MOD_NORTH_RELAY", "name": "Sol Polar Quantum Relay (SOL)", "pole": "N", "lon": -45, "lat": 82, "side": "A", "desc": "Sol Federation high-inclination deep-space telemetry array" },
+      { "id": "MOD_SOUTH_DOCK", "name": "Outer Rim Cryo-Refinery (SYN)", "pole": "S", "lon": 120, "lat": -81, "side": "B", "desc": "Syndicate southern polar ice-propellant & shipyard logistics base" },
+      { "id": "MOD_NEUTRAL_BEACON", "name": "Jovian Neutral Beacon (JUP)", "pole": "N", "lon": 15, "lat": 76, "side": "H", "desc": "Contested dual-use transit relay monitored by both factions" }
+    ],
+    "orbitalLayers": {
+      "statA": "SOL 軌道：Aegis 量子中繼網 48 節點 · Sol Citadel 軌道要塞",
+      "statB": "SYN 軌道：Kuiper 無人母艦群 36 節點 · Syndicate Ring 船塢",
+      "leo": [
+        { "side": "A", "r": 1.08, "inc": 58, "raan": 15, "count": 26, "speed": 0.40, "color": "#38bdf8" },
+        { "side": "B", "r": 1.09, "inc": 84, "raan": 140, "count": 20, "speed": 0.34, "color": "#fb7185" }
+      ],
+      "meo": [
+        { "side": "A", "r": 1.33, "inc": 45, "raan": 60, "count": 8, "speed": 0.16, "color": "#2563eb" },
+        { "side": "B", "r": 1.38, "inc": 62, "raan": 220, "count": 8, "speed": 0.14, "color": "#e11d48" }
+      ],
+      "stations": [
+        { "name": "Sol Citadel Command (SOL)", "side": "A", "r": 1.06, "inc": 48, "raan": 30, "speed": 0.44, "phase": 0.8, "desc": "Sol Federation flagship orbital command hub" },
+        { "name": "Syndicate Ring Foundry (SYN)", "side": "B", "r": 1.07, "inc": 36, "raan": 200, "speed": 0.39, "phase": 2.9, "desc": "Outer Rim Syndicate automated orbital shipyard" }
+      ]
+    }
   }
 }

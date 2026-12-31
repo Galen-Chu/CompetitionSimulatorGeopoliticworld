@@ -146,6 +146,18 @@ def validate_scenario(path: Path) -> list[str]:
             if ps.get("iso") not in proxies:
                 errors.append(f"Event {eid}: proxyShift iso {ps.get('iso')!r} not in proxies")
 
+    for a_idx, anchor in enumerate(data.get("groundTruthAnchors", [])):
+        aid = anchor.get("eventId")
+        if aid not in seen_ids:
+            errors.append(f"groundTruthAnchors[{a_idx}]: unknown eventId {aid!r}")
+        if anchor.get("side") not in ("A", "B"):
+            errors.append(f"groundTruthAnchors[{a_idx}]: invalid side {anchor.get('side')!r}")
+        if anchor.get("dim") not in DIMS:
+            errors.append(f"groundTruthAnchors[{a_idx}]: invalid dim {anchor.get('dim')!r}")
+        obs = anchor.get("observedScore")
+        if not isinstance(obs, (int, float)) or not (0 <= obs <= 100):
+            errors.append(f"groundTruthAnchors[{a_idx}]: observedScore out of [0, 100]: {obs!r}")
+
     return errors
 
 
