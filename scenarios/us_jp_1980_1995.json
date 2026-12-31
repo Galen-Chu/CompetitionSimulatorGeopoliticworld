@@ -1,0 +1,308 @@
+{
+  "id": "us_jp_1980_1995",
+  "schemaVersion": "1.0.0",
+  "name": "美日半導體貿易戰 (1980–1995)",
+  "description": "1980–1995 純科技經濟子戰場基準劇本：追蹤美國與日本在 DRAM 記憶體、廣場協議、美日半導體協議、東芝 CoCom 事件、SEMATECH、泡沫破裂與 Wintel 網際網路浪潮間的競合，以及南韓與台灣供應鏈的結構崛起。",
+  "sideA": {
+    "iso": "USA",
+    "name": "美國",
+    "short": "美",
+    "color": "#2563eb"
+  },
+  "sideB": {
+    "iso": "JPN",
+    "name": "日本",
+    "short": "日",
+    "color": "#e11d48"
+  },
+  "defaultCountry": "KOR",
+  "baseScores": {
+    "A": { "D1": 86.0, "D2": 84.0, "D3": 81.0, "D4": 91.0, "D5": 86.0, "D6": 80.0 },
+    "B": { "D1": 79.0, "D2": 83.0, "D3": 58.0, "D4": 54.0, "D5": 68.0, "D6": 84.0 }
+  },
+  "proxies": {
+    "USA": { "name": "美國", "region": "北美科技金融核心", "a_sec": 100, "a_eco": 100, "core": "A", "lev": { "D1": 0, "D2": 0, "D3": 0, "D4": 0, "D5": 0, "D6": 0 } },
+    "JPN": { "name": "日本", "region": "東亞精密製造核心", "a_sec": -100, "a_eco": -100, "core": "B", "lev": { "D1": 0, "D2": 0, "D3": 0, "D4": 0, "D5": 0, "D6": 0 } },
+    "KOR": { "name": "南韓", "region": "DRAM 記憶體後進挑戰者", "a_sec": 78, "a_eco": -18, "lev": { "D1": 0.032, "D2": 0.025, "D3": 0.005, "D4": 0.015, "D5": 0.02, "D6": 0.01 } },
+    "TWN": { "name": "台灣", "region": "晶圓代工新模式誕生地", "a_sec": 82, "a_eco": -10, "lev": { "D1": 0.035, "D2": 0.022, "D3": 0.005, "D4": 0.012, "D5": 0.018, "D6": 0.01 } },
+    "DEU": { "name": "德國 (西德)", "region": "G5 匯率協調核心", "a_sec": 75, "a_eco": 22, "lev": { "D1": 0.02, "D2": 0.03, "D3": 0.012, "D4": 0.015, "D5": 0.025, "D6": 0.012 } },
+    "GBR": { "name": "英國", "region": "G5 金融樞紐", "a_sec": 90, "a_eco": 55, "lev": { "D1": 0.015, "D2": 0.025, "D3": 0.01, "D4": 0.02, "D5": 0.022, "D6": 0.015 } },
+    "FRA": { "name": "法國", "region": "G5／歐體貿易壁壘", "a_sec": 72, "a_eco": 30, "lev": { "D1": 0.014, "D2": 0.02, "D3": 0.01, "D4": 0.018, "D5": 0.02, "D6": 0.014 } },
+    "NLD": { "name": "荷蘭", "region": "光刻設備萌芽樞紐 (ASML)", "a_sec": 78, "a_eco": 28, "lev": { "D1": 0.03, "D2": 0.015, "D3": 0.005, "D4": 0.01, "D5": 0.012, "D6": 0.008 } },
+    "SGP": { "name": "新加坡", "region": "東南亞封測與轉口樞紐", "a_sec": 55, "a_eco": -22, "lev": { "D1": 0.01, "D2": 0.02, "D3": 0.005, "D4": 0.01, "D5": 0.015, "D6": 0.008 } },
+    "MYS": { "name": "馬來西亞", "region": "日系電子外移製造基地", "a_sec": 30, "a_eco": -45, "lev": { "D1": 0.012, "D2": 0.018, "D3": 0.008, "D4": 0.005, "D5": 0.012, "D6": 0.005 } },
+    "THA": { "name": "泰國", "region": "廣場協議後日商汽車電子重鎮", "a_sec": 45, "a_eco": -50, "lev": { "D1": 0.005, "D2": 0.016, "D3": 0.005, "D4": 0.008, "D5": 0.01, "D6": 0.004 } },
+    "IDN": { "name": "印尼", "region": "能源與原料供應節點", "a_sec": 25, "a_eco": -42, "lev": { "D1": 0.002, "D2": 0.012, "D3": 0.022, "D4": 0.008, "D5": 0.012, "D6": 0.004 } },
+    "CHN": { "name": "中國", "region": "改革開放初期代工腹地", "a_sec": 15, "a_eco": -28, "lev": { "D1": 0.005, "D2": 0.015, "D3": 0.01, "D4": 0.015, "D5": 0.018, "D6": 0.008 } },
+    "CAN": { "name": "加拿大", "region": "北美自由貿易夥伴", "a_sec": 92, "a_eco": 72, "lev": { "D1": 0.01, "D2": 0.02, "D3": 0.018, "D4": 0.012, "D5": 0.015, "D6": 0.01 } },
+    "MEX": { "name": "墨西哥", "region": "北美製造後院 (NAFTA)", "a_sec": 62, "a_eco": 55, "lev": { "D1": 0.004, "D2": 0.018, "D3": 0.01, "D4": 0.006, "D5": 0.01, "D6": 0.005 } },
+    "AUS": { "name": "澳洲", "region": "亞太礦產與能源供應國", "a_sec": 88, "a_eco": -20, "lev": { "D1": 0.006, "D2": 0.015, "D3": 0.025, "D4": 0.015, "D5": 0.018, "D6": 0.01 } }
+  },
+  "events": [
+    {
+      "id": "UJ01",
+      "stage": "Stage I · 製造逆襲",
+      "date": "1981-05-01",
+      "title": "日本汽車自願出口設限 (VER) 與 64K DRAM 良率全面超車美國",
+      "level": "L3",
+      "category": "industrial_capacity",
+      "regime": "zero_sum",
+      "mag": 1.3,
+      "cred": 1.0,
+      "isAnchor": true,
+      "origin": "JPN",
+      "arcs": ["USA", "CAN"],
+      "impacts": [
+        { "dim": "D1", "gamma": 0.50, "dirA": -1, "sigA": 0.55, "dirB": 1, "sigB": 0.90 },
+        { "dim": "D2", "gamma": 0.50, "dirA": -1, "sigA": 0.45, "dirB": 1, "sigB": 0.85 }
+      ],
+      "proxyShifts": [{ "iso": "MYS", "dSec": 0, "dEco": -8 }, { "iso": "AUS", "dSec": 0, "dEco": -6 }],
+      "perspectives": {
+        "a": "美方視角：日本透過通產省超大型積體電路 (VLSI) 聯合研發與高良率傾銷，迅速奪走美國記憶體主導權。",
+        "b": "日方視角：精實生產與品質管理帶來壓倒性製造優勢，同時透過汽車自願限額安撫華府貿易摩擦。",
+        "n": "客觀拆解：美國在基礎架構與軟體仍強，但在量產製程與消費硬體供應鏈（D1/D2）遭日本迅速追近。"
+      },
+      "sources": ["US ITC Reports", "MITI Historical Archive", "Dataquest"]
+    },
+    {
+      "id": "UJ02",
+      "stage": "Stage II · 匯率與條約夾擊",
+      "date": "1985-09-22",
+      "title": "廣場協議 (Plaza Accord) 簽署：G5 聯手干預令日圓兩年暴升逾倍",
+      "level": "L4",
+      "category": "currency_policy",
+      "regime": "zero_sum",
+      "mag": 1.4,
+      "cred": 1.0,
+      "isAnchor": true,
+      "origin": "USA",
+      "arcs": ["JPN", "DEU", "GBR", "FRA"],
+      "impacts": [
+        { "dim": "D2", "gamma": 0.65, "dirA": 1, "sigA": 0.70, "dirB": -1, "sigB": 0.60 },
+        { "dim": "D6", "gamma": 0.35, "dirA": 1, "sigA": 0.35, "dirB": -1, "sigB": 0.50 }
+      ],
+      "proxyShifts": [
+        { "iso": "DEU", "dSec": 4, "dEco": 8 },
+        { "iso": "THA", "dSec": 0, "dEco": -16 },
+        { "iso": "MYS", "dSec": 0, "dEco": -14 }
+      ],
+      "perspectives": {
+        "a": "美方視角：透過 G5 多邊金融槓桿修正美元高估與龐大貿易逆差，展現美元金融霸權定價能力。",
+        "b": "日方視角：日圓急升重創出口毛利，迫使企業大舉赴東南亞設廠，國內則寬鬆降息埋下資產泡沫遠因。",
+        "n": "客觀拆解：呈現「安全盟友在金融主權上的不對稱服從」——日本配合協議雖穩住對美關係，卻大幅提高長期內部金融風險。"
+      },
+      "sources": ["Federal Reserve Archives", "Bank of Japan", "IMF IFS"]
+    },
+    {
+      "id": "UJ03",
+      "stage": "Stage II · 匯率與條約夾擊",
+      "date": "1986-09-02",
+      "title": "第一次《美日半導體協議》：強制價格下限與 20% 外商市佔紅線",
+      "level": "L4",
+      "category": "export_control_sanction",
+      "regime": "lose_lose",
+      "mag": 1.4,
+      "cred": 1.0,
+      "origin": "USA",
+      "arcs": ["JPN", "KOR", "TWN"],
+      "impacts": [
+        { "dim": "D2", "gamma": 0.55, "dirA": -1, "sigA": 0.45, "dirB": -1, "sigB": 0.85 },
+        { "dim": "D1", "gamma": 0.45, "dirA": 1, "sigA": 0.40, "dirB": -1, "sigB": 0.70 }
+      ],
+      "proxyShifts": [
+        { "iso": "KOR", "dSec": 4, "dEco": 18 },
+        { "iso": "TWN", "dSec": 4, "dEco": 14 }
+      ],
+      "perspectives": {
+        "a": "美方視角：制止日本低價傾銷並以量化市佔目標強行撬開日本封閉採購網，保護矽谷半導體存續。",
+        "b": "日方視角：美方行政干預價格反而墊高美國 PC 廠成本，卻意外把龐大 DRAM 利潤空間讓給南韓三星。",
+        "n": "客觀拆解：經典雙輸型干預（D2 雙方短期皆承壓），最大結構受益者反而是未被設限的南韓與台灣代工體系。"
+      },
+      "sources": ["USTR 1986", "SIA Historical Data", "Douglas Irwin"]
+    },
+    {
+      "id": "UJ04",
+      "stage": "Stage II · 匯率與條約夾擊",
+      "date": "1987-04-17",
+      "title": "美國動用 301 條款對日徵收 3 億美元懲罰關稅＋東芝機械 CoCom 違規案",
+      "level": "L3",
+      "category": "export_control_sanction",
+      "regime": "lose_lose",
+      "mag": 1.3,
+      "cred": 1.0,
+      "origin": "USA",
+      "arcs": ["JPN", "NLD"],
+      "impacts": [
+        { "dim": "D4", "gamma": 0.40, "dirA": 1, "sigA": 0.35, "dirB": -1, "sigB": 0.85 },
+        { "dim": "D6", "gamma": 0.35, "dirA": -1, "sigA": 0.25, "dirB": -1, "sigB": 0.85 },
+        { "dim": "D2", "gamma": 0.25, "dirA": -1, "sigA": 0.30, "dirB": -1, "sigB": 0.75 }
+      ],
+      "proxyShifts": [{ "iso": "NLD", "dSec": 4, "dEco": 6 }],
+      "perspectives": {
+        "a": "美方視角：戰後首度對日本動用懲罰關稅，加上東芝違規輸出靜音工具機給蘇聯，徹底點燃美國國會反日輿論。",
+        "b": "日方視角：經濟摩擦高度國安化，迫使日本大幅收緊外匯與戰略出口管制並承擔嚴重國際形象損失。",
+        "n": "客觀拆解：當科技貿易競爭被上升至國安層級，安全上依賴美國的日本幾乎沒有對等反制籌碼（與當代中美最大差異）。"
+      },
+      "sources": ["US Congress 1987", "NYT Archives", "CSIS"]
+    },
+    {
+      "id": "UJ05",
+      "stage": "Stage III · 生態系轉型",
+      "date": "1987-07-01",
+      "title": "SEMATECH 美國半導體聯盟成立＋台積電 (TSMC) 晶圓代工模式誕生",
+      "level": "L3",
+      "category": "frontier_tech",
+      "regime": "win_win",
+      "mag": 1.3,
+      "cred": 1.0,
+      "origin": "USA",
+      "arcs": ["TWN", "KOR", "NLD", "JPN"],
+      "impacts": [
+        { "dim": "D1", "gamma": 0.65, "dirA": 1, "sigA": 0.90, "dirB": 1, "sigB": 0.25 },
+        { "dim": "D2", "gamma": 0.35, "dirA": 1, "sigA": 0.65, "dirB": 1, "sigB": 0.20 }
+      ],
+      "proxyShifts": [
+        { "iso": "TWN", "dSec": 6, "dEco": 22 },
+        { "iso": "KOR", "dSec": 2, "dEco": 14 },
+        { "iso": "NLD", "dSec": 2, "dEco": 8 }
+      ],
+      "perspectives": {
+        "a": "美方視角：放棄低毛利記憶體紅海，轉向微處理器 (Intel x86)、EDA 工具與無晶圓廠設計＋台韓製造分工的新典範。",
+        "b": "日方視角：垂直整合大廠 (IDM) 短期仍握有 50% 全球市佔，卻低估了「設計／代工分離」帶來的跨國分工威力。",
+        "n": "客觀拆解：決定未來 30 年全球半導體版圖的架構轉折——美國以聯盟標準與無廠生態勝出，台灣與南韓順勢崛起。"
+      },
+      "sources": ["DARPA / SEMATECH", "TSMC History", "IEEE"]
+    },
+    {
+      "id": "UJ06",
+      "stage": "Stage IV · 泡沫與衰退",
+      "date": "1989-12-29",
+      "title": "日經指數觸頂 38,915 與資產泡沫破裂前夜＋超級 301 條款施壓",
+      "level": "L3",
+      "category": "financial_bubble",
+      "regime": "unilateral",
+      "mag": 1.3,
+      "cred": 1.0,
+      "isAnchor": true,
+      "origin": "JPN",
+      "arcs": ["USA"],
+      "impacts": [
+        { "dim": "D2", "gamma": 0.55, "dirA": 0, "sigA": 0.00, "dirB": -1, "sigB": 0.85 },
+        { "dim": "D6", "gamma": 0.45, "dirA": 0, "sigA": 0.00, "dirB": -1, "sigB": 0.80 }
+      ],
+      "proxyShifts": [],
+      "perspectives": {
+        "a": "美方視角：持續推動美日結構障礙協議 (SII)，要求日本擴大內需與金融自由化。",
+        "b": "日方視角：股市與地產泡沫達歷史極值後央行被迫急速升息，引爆長達十餘年的資產負債表衰退。",
+        "n": "客觀拆解：單邊內部金融失衡衝擊（美國 0.00），驗證本模型「內部韌性與金融結構（D2/D6）決定長期耐力」之假說。"
+      },
+      "sources": ["Bank of Japan", "Tokyo Stock Exchange", "Maddison Project"]
+    },
+    {
+      "id": "UJ07",
+      "stage": "Stage IV · 泡沫與衰退",
+      "date": "1991-06-04",
+      "title": "第二次《美日半導體協議》續簽＋日本銀行壞帳潮拖累研發投資",
+      "level": "L4",
+      "category": "export_control_sanction",
+      "regime": "zero_sum",
+      "mag": 1.3,
+      "cred": 1.0,
+      "isAnchor": true,
+      "origin": "USA",
+      "arcs": ["JPN", "KOR", "TWN"],
+      "impacts": [
+        { "dim": "D2", "gamma": 0.50, "dirA": 1, "sigA": 0.60, "dirB": -1, "sigB": 0.90 },
+        { "dim": "D1", "gamma": 0.50, "dirA": 1, "sigA": 0.70, "dirB": -1, "sigB": 0.80 }
+      ],
+      "proxyShifts": [
+        { "iso": "KOR", "dSec": 4, "dEco": 16 },
+        { "iso": "TWN", "dSec": 4, "dEco": 14 }
+      ],
+      "perspectives": {
+        "a": "美方視角：外商在日本晶片市佔率正式跨越 20% 門檻，美國晶片商重拾全球營收領先。",
+        "b": "日方視角：金融壞帳壓抑企業資本支出與風險投資意願，在個人電腦與軟體浪潮中錯失轉型窗口。",
+        "n": "客觀拆解：疊加外部條約約束與內部泡沫後遺症，日本半導體全球份額自此進入結構性下滑。"
+      },
+      "sources": ["USTR 1991", "WSTS", "World Bank WDI"]
+    },
+    {
+      "id": "UJ08",
+      "stage": "Stage V · 數位霸權逆轉",
+      "date": "1995-08-24",
+      "title": "Windows 95 與網際網路商業化浪潮：美國重奪全球科技與標準霸權",
+      "level": "L4",
+      "category": "frontier_tech",
+      "regime": "zero_sum",
+      "mag": 1.4,
+      "cred": 1.0,
+      "isAnchor": true,
+      "origin": "USA",
+      "arcs": ["JPN", "TWN", "KOR", "DEU", "GBR"],
+      "impacts": [
+        { "dim": "D1", "gamma": 0.50, "dirA": 1, "sigA": 1.00, "dirB": -1, "sigB": 0.65 },
+        { "dim": "D6", "gamma": 0.30, "dirA": 1, "sigA": 0.90, "dirB": -1, "sigB": 0.55 },
+        { "dim": "D2", "gamma": 0.20, "dirA": 1, "sigA": 0.80, "dirB": -1, "sigB": 0.60 }
+      ],
+      "proxyShifts": [
+        { "iso": "TWN", "dSec": 4, "dEco": 12 },
+        { "iso": "KOR", "dSec": 4, "dEco": 10 },
+        { "iso": "CAN", "dSec": 2, "dEco": 8 }
+      ],
+      "perspectives": {
+        "a": "美方視角：以 Wintel 平台、網際網路協定與矽谷創投生態實現跨世代科技躍升，全面拉開領先差距。",
+        "b": "日方視角：固守專用家電與封閉標準，雖在關鍵材料與光刻膠仍握有隱藏護城河，但整體數位話語權旁落。",
+        "n": "客觀拆解：美日科技戰以「美國典範轉移＋台韓供應鏈承接＋日本陷入失落十年」作結，成為分析當代中美晶片戰最核心的歷史對照組。"
+      },
+      "sources": ["SIA", "NSF Science Indicators", "Maddison Project"]
+    }
+  ],
+  "calibration": {
+    "period": "1986 → 1991（美日半導體戰校準）",
+    "targetLabel": "日本 · D2 經濟金融與半導體供應鏈",
+    "b0": 83.0,
+    "bObsDefault": 76.4,
+    "items": [
+      { "cat": "L3 301 關稅與半導體協議", "contrib": -2.40, "wOld": 1.00, "absRate": 1.0 },
+      { "cat": "L4 廣場協議匯率與泡沫反噬", "contrib": -3.10, "wOld": 1.00, "absRate": 1.0 },
+      { "cat": "L3 東南亞產能外移緩衝", "contrib": 1.40, "wOld": 1.00, "absRate": 0.6 }
+    ]
+  },
+  "groundTruthAnchors": [
+    { "eventId": "UJ02", "date": "1985-09-22", "side": "B", "dim": "D2", "observedScore": 81.2, "source": "IMF / BOJ Post-Plaza Margin Compression 1985" },
+    { "eventId": "UJ04", "date": "1987-04-17", "side": "B", "dim": "D2", "observedScore": 79.0, "source": "WSTS / USTR Semiconductor Tariff Impact 1987" },
+    { "eventId": "UJ06", "date": "1989-12-29", "side": "B", "dim": "D2", "observedScore": 77.5, "source": "BOJ Bubble Peak Structural Vulnerability 1989" },
+    { "eventId": "UJ07", "date": "1991-06-04", "side": "B", "dim": "D1", "observedScore": 75.0, "source": "SIA / Dataquest Global IC Share Reversal 1991" },
+    { "eventId": "UJ08", "date": "1995-08-24", "side": "A", "dim": "D1", "observedScore": 94.0, "source": "NSF / SIA Wintel & Internet Dominance 1995" }
+  ],
+  "triggers": [
+    {
+      "id": "TRG_SILICON_SHIFT_ASIA",
+      "name": "East Asian Foundry & Memory Realignment",
+      "once": true,
+      "condition": { "kind": "proxy_composite_gte", "iso": "TWN", "threshold": 60 },
+      "eventTemplate": {
+        "stage": "Dynamic Trigger · Supply Chain Shift",
+        "title": "[連鎖事件] 台韓半導體分工成熟：東亞晶圓代工與記憶體雙極取代日本 IDM",
+        "level": "L3",
+        "category": "triggered_supply_chain",
+        "regime": "zero_sum",
+        "mag": 1.2,
+        "cred": 1.0,
+        "origin": "TWN",
+        "arcs": ["USA", "KOR", "JPN"],
+        "impacts": [
+          { "dim": "D1", "gamma": 0.6, "dirA": 1, "sigA": 0.70, "dirB": -1, "sigB": 0.75 },
+          { "dim": "D2", "gamma": 0.4, "dirA": 1, "sigA": 0.55, "dirB": -1, "sigB": 0.65 }
+        ],
+        "proxyShifts": [{ "iso": "TWN", "dSec": 4, "dEco": 8 }, { "iso": "KOR", "dSec": 2, "dEco": 8 }],
+        "perspectives": {
+          "a": "美方視角：美國無晶圓廠設計與台韓製造結盟，形成低成本高彈性的新世代矽供應鏈。",
+          "b": "日方視角：失去記憶體規模優勢後，日本逐步退守上游光刻膠、矽晶圓與精密設備環節。",
+          "n": "引擎觸發：當台灣綜合對齊度跨過 60 門檻時自動觸發供應鏈重組連鎖事件。"
+        },
+        "sources": ["Dynamic Trigger Engine"]
+      }
+    }
+  ]
+}

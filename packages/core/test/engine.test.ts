@@ -32,6 +32,7 @@ function loadScenario(filename: string): ScenarioDefinition {
 
 const usCn = loadScenario("us_cn_2022_2026.json");
 const coldWar = loadScenario("cold_war_1947_1991.json");
+const usJp = loadScenario("us_jp_1980_1995.json");
 const gameMod = loadScenario("game_mod_template.json");
 
 describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
@@ -221,5 +222,23 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     assert.equal(match1.finalSpread, match2.finalSpread);
     assert.deepEqual(match1.firedTriggers, match2.firedTriggers);
     assert.ok(match1.firedTriggers.includes("TRG_JOVIAN_SHOWDOWN"));
+  });
+
+  it("v1.4 Direction A: US-Japan 1980-1995 benchmark reduces RMSE and fires supply-chain trigger", () => {
+    const timeline = evaluateFullTimeline(usJp);
+    assert.equal(timeline.length, 8);
+    // By 1995 (UJ08), USA widens D1 tech lead over Japan while Taiwan & Korea surge
+    const final1995 = timeline[7];
+    assert.ok(final1995.absA.D1 > final1995.absB.D1 + 10);
+    assert.ok(final1995.proxies.TWN.composite >= 60);
+
+    const backtest = runBacktestBenchmark(usJp);
+    assert.equal(backtest.anchorCount, 5);
+    assert.ok(backtest.calibratedRmse < backtest.baselineRmse);
+    assert.ok(backtest.rmseImprovementPct > 5);
+
+    const session = new SimulationSession(usJp, { seed: 1995 });
+    const step = session.stepTurn([]);
+    assert.ok(step.firedTriggers.includes("TRG_SILICON_SHIFT_ASIA"));
   });
 });

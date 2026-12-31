@@ -1,9 +1,9 @@
 {
   "name": "competitionsimulatorgeopoliticworld",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": false,
   "type": "module",
-  "description": "Bipolar Geopolitics & Rivalry Simulation Engine (US-China 2022-2026, Cold War 1947-1991, and Game-Mod SDK) with unified browser core, closed-loop Meta-Calibration, and turn-based bot sandbox.",
+  "description": "Bipolar Geopolitics & Rivalry Simulation Engine (US-China 2022-2026, Cold War 1947-1991, US-Japan 1980-1995, and Game-Mod SDK) with unified browser core, closed-loop Meta-Calibration, and turn-based bot sandbox.",
   "exports": {
     ".": "./packages/core/src/index.ts"
   },
@@ -14,9 +14,10 @@
     "validate:scenarios": "python3 scripts/validate_scenarios.py",
     "calibrate:demo": "python3 scripts/calibrate_weights.py --demo",
     "backtest": "node scripts/run_backtest.mjs",
+    "backtest:usjp": "node scripts/run_backtest.mjs scenarios/us_jp_1980_1995.json",
     "fetch:anchors:demo": "python3 scripts/fetch_open_data.py --offline-demo",
     "sim:bots": "node scripts/run_bot_match.mjs",
-    "check": "npm run check:web-sync && npm test && npm run validate:scenarios && npm run calibrate:demo && npm run backtest && npm run fetch:anchors:demo && npm run sim:bots"
+    "check": "npm run check:web-sync && npm test && npm run validate:scenarios && npm run calibrate:demo && npm run backtest && npm run backtest:usjp && npm run fetch:anchors:demo && npm run sim:bots"
   },
   "keywords": [
     "geopolitics",

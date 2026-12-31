@@ -42,6 +42,26 @@
       "proxyCount": 37
     },
     {
+      "id": "us_jp_1980_1995",
+      "name": "美日半導體貿易戰 (1980–1995)",
+      "description": "1980–1995 純科技經濟子戰場基準劇本：追蹤美國與日本在 DRAM 記憶體、廣場協議、美日半導體協議、東芝 CoCom 事件、SEMATECH、泡沫破裂與 Wintel 網際網路浪潮間的競合，以及南韓與台灣供應鏈的結構崛起。",
+      "file": "./scenarios/us_jp_1980_1995.json",
+      "sideA": {
+        "iso": "USA",
+        "name": "美國",
+        "short": "美",
+        "color": "#2563eb"
+      },
+      "sideB": {
+        "iso": "JPN",
+        "name": "日本",
+        "short": "日",
+        "color": "#e11d48"
+      },
+      "eventCount": 8,
+      "proxyCount": 16
+    },
+    {
       "id": "game_mod_template",
       "name": "Starlight Frontier: Sol Federation vs. Outer Rim Syndicate (Game Mod Template)",
       "description": "Minimal, self-contained template demonstrating how strategy game modders can plug fictional factions, custom proxy nodes, dual-axis hedging, and meta-calibration into the v1.0 Bipolar Geopolitics Engine.",
