@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Galen-Chu/competition-geopolitics-simulator/schemas/scenario.schema.json",
+  "$id": "https://github.com/Galen-Chu/competition-simulator-world/schemas/scenario.schema.json",
   "title": "Bipolar Geopolitics & Rivalry Scenario Definition (v1.0)",
   "description": "Reusable JSON schema for real-world geopolitical tracking scenarios (US-China, Cold War) or strategy game mods.",
   "type": "object",
