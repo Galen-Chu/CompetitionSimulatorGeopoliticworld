@@ -1,0 +1,260 @@
+import type {
+  DimensionDefinition,
+  DimensionId,
+  DimensionScores,
+  EvaluationOptions,
+  EventBreakdown,
+  EventLevel,
+  GeopoliticalEvent,
+  PowerSnapshot,
+  ProxyCountryRuntime,
+  ScenarioDefinition,
+} from "./types.ts";
+
+export const DIMENSIONS: readonly DimensionDefinition[] = [
+  { id: "D1", short: "科技太空生技", name: "D1 前沿科技、太空與生技" },
+  { id: "D2", short: "經濟供應鏈", name: "D2 經濟金融與戰略供應鏈" },
+  { id: "D3", short: "能源資源氣候", name: "D3 能源、資源與氣候規則" },
+  { id: "D4", short: "軍事與威懾", name: "D4 軍事與戰略威懾" },
+  { id: "D5", short: "外交代理版圖", name: "D5 外交與代理版圖" },
+  { id: "D6", short: "韌性與軟實力", name: "D6 內部韌性與社會軟實力" },
+] as const;
+
+export const DIMENSION_IDS: readonly DimensionId[] = ["D1", "D2", "D3", "D4", "D5", "D6"] as const;
+
+export const LEVEL_CONFIG: Record<EventLevel, { S: number; halfLifeDays: number; label: string }> = {
+  L1: { S: 0.3, halfLifeDays: 7, label: "L1 敘事表態" },
+  L2: { S: 1.2, halfLifeDays: 45, label: "L2 戰術摩擦" },
+  L3: { S: 3.0, halfLifeDays: 270, label: "L3 制度里程碑" },
+  L4: { S: 7.0, halfLifeDays: 1800, label: "L4 歷史轉折" },
+};
+
+/**
+ * v1.0 Fix 1: Soft-cap boundary damping starting at >88 (or <12) with 0.45 floor.
+ * Applied ONLY to Absolute Scores (0-100); Relative Momentum remains uncapped.
+ */
+export function saturationFactor(score: number, dir: number): number {
+  if (dir > 0 && score > 88) {
+    return Math.max(0.45, (100 - score) / 12);
+  }
+  if (dir < 0 && score < 12) {
+    return Math.max(0.45, score / 12);
+  }
+  return 1.0;
+}
+
+export function daysBetween(startIso: string, endIso: string): number {
+  const diffMs = new Date(endIso).getTime() - new Date(startIso).getTime();
+  return Math.max(0, diffMs / 86_400_000);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * Evaluate a bipolar scenario deterministically at event index `idx`.
+ *
+ * Implements all four Route-A verified rules:
+ * 1. Decoupled soft-cap (>88) for Absolute vs uncapped Relative Momentum.
+ * 2. Regime tagging (`zero_sum`, `lose_lose`, `win_win`, `unilateral`).
+ * 3. Single-channel proxy spillover (`dComp * leverage`) to prevent double counting.
+ * 4. Hard-data anchor absorption attenuation (`isAnchor`) across settlement windows.
+ */
+export function evaluateScenarioAt(
+  scenario: ScenarioDefinition,
+  idx: number,
+  options: EvaluationOptions = {}
+): PowerSnapshot {
+  const events = scenario.events;
+  if (events.length === 0) {
+    throw new Error(`Scenario "${scenario.id}" contains no events.`);
+  }
+
+  const clampedIdx = clamp(Math.trunc(idx), 0, events.length - 1);
+  const currentEvent = events[clampedIdx];
+  const currentDate = currentEvent.date;
+  const leverageScale = options.proxyLeverageScale ?? 0.65;
+  const catWeights = options.categoryWeights ?? {};
+
+  // Clone proxies into runtime states
+  const proxies: Record<string, ProxyCountryRuntime> = {};
+  for (const [iso, p] of Object.entries(scenario.proxies)) {
+    proxies[iso] = {
+      ...p,
+      lev: { ...p.lev },
+      composite: 0.5 * (p.a_sec + p.a_eco),
+      hedgingTension: Math.abs(p.a_sec - p.a_eco),
+      recentShift: null,
+    };
+  }
+
+  const absA: DimensionScores = { ...scenario.baseScores.A };
+  const absB: DimensionScores = { ...scenario.baseScores.B };
+  const relDeltaA: DimensionScores = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0 };
+  const relDeltaB: DimensionScores = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0 };
+
+  let lastAnchorDate = events[0].date;
+  let activeEventBreakdown: EventBreakdown = { dims: [], proxyFeedback: [], totA: 0, totB: 0 };
+
+  for (let i = 0; i <= clampedIdx; i++) {
+    const ev = events[i];
+    if (ev.isAnchor) {
+      lastAnchorDate = ev.date;
+    }
+
+    const cfg = LEVEL_CONFIG[ev.level];
+    const wCat = catWeights[ev.category] ?? 1.0;
+    const dt = daysBetween(ev.date, currentDate);
+    const decay = Math.pow(2, -dt / cfg.halfLifeDays);
+
+    // Fix 4: Hard-data anchor absorption attenuation for past checkpoints
+    let absRetention = 1.0;
+    for (let j = i + 1; j <= clampedIdx; j++) {
+      if (events[j].isAnchor) {
+        const isLongTail =
+          ev.level === "L4" ||
+          ev.category === "frontier_tech" ||
+          ev.category === "space_tech_mil";
+        absRetention *= isLongTail ? 0.65 : 0.45;
+      }
+    }
+    const effFactor = decay * absRetention;
+
+    const evBreak: EventBreakdown = { dims: [], proxyFeedback: [], totA: 0, totB: 0 };
+
+    // Direct dimension impacts
+    for (const imp of ev.impacts) {
+      const rawA = imp.dirA * cfg.S * ev.mag * ev.cred * wCat * imp.gamma * imp.sigA;
+      const rawB = imp.dirB * cfg.S * ev.mag * ev.cred * wCat * imp.gamma * imp.sigB;
+
+      // Relative trajectory (uncapped)
+      relDeltaA[imp.dim] += rawA * effFactor;
+      relDeltaB[imp.dim] += rawB * effFactor;
+
+      // Absolute score (soft-capped >88 / <12)
+      const fA = saturationFactor(absA[imp.dim], imp.dirA);
+      const fB = saturationFactor(absB[imp.dim], imp.dirB);
+      absA[imp.dim] = clamp(absA[imp.dim] + rawA * fA * effFactor, 5, 99);
+      absB[imp.dim] = clamp(absB[imp.dim] + rawB * fB * effFactor, 5, 99);
+
+      if (i === clampedIdx) {
+        evBreak.dims.push({
+          dim: imp.dim,
+          gamma: imp.gamma,
+          rawA,
+          rawB,
+          absA: rawA * fA,
+          absB: rawB * fB,
+          dampedA: fA < 1,
+          dampedB: fB < 1,
+        });
+        evBreak.totA += rawA;
+        evBreak.totB += rawB;
+      }
+    }
+
+    // Fix 3: Single-channel proxy country dual-axis shifts & leverage feedback
+    for (const ps of ev.proxyShifts ?? []) {
+      const p = proxies[ps.iso];
+      if (!p) continue;
+      p.a_sec = clamp(p.a_sec + ps.dSec, -100, 100);
+      p.a_eco = clamp(p.a_eco + ps.dEco, -100, 100);
+      p.composite = 0.5 * (p.a_sec + p.a_eco);
+      p.hedgingTension = Math.abs(p.a_sec - p.a_eco);
+      p.recentShift = { eventId: ev.id, title: ev.title, dSec: ps.dSec, dEco: ps.dEco };
+
+      const dComp = 0.5 * ps.dSec + 0.5 * ps.dEco;
+      const fbDims: Partial<DimensionScores> = {};
+
+      for (const dimId of DIMENSION_IDS) {
+        const L = p.lev[dimId] ?? 0;
+        if (L > 0 && dComp !== 0) {
+          const spill = dComp * L * leverageScale;
+          relDeltaA[dimId] += spill * effFactor;
+          relDeltaB[dimId] -= spill * effFactor;
+
+          const fA = saturationFactor(absA[dimId], spill > 0 ? 1 : -1);
+          const fB = saturationFactor(absB[dimId], spill > 0 ? -1 : 1);
+          absA[dimId] = clamp(absA[dimId] + spill * fA * effFactor, 5, 99);
+          absB[dimId] = clamp(absB[dimId] - spill * fB * effFactor, 5, 99);
+
+          if (Math.abs(spill) >= 0.08) {
+            fbDims[dimId] = spill;
+          }
+        }
+      }
+
+      if (i === clampedIdx) {
+        evBreak.proxyFeedback.push({
+          iso: ps.iso,
+          name: p.name,
+          dSec: ps.dSec,
+          dEco: ps.dEco,
+          dComp,
+          fbDims,
+        });
+      }
+    }
+
+    if (i === clampedIdx) {
+      activeEventBreakdown = evBreak;
+    }
+  }
+
+  // Weighted Composite Absolute & Relative Base=100
+  const dimWeights = options.dimensionWeights ?? {};
+  let wSum = 0;
+  let compA = 0;
+  let compB = 0;
+  let relSumA = 0;
+  let relSumB = 0;
+
+  for (const dimId of DIMENSION_IDS) {
+    const w = dimWeights[dimId] ?? 1.0;
+    wSum += w;
+    compA += absA[dimId] * w;
+    compB += absB[dimId] * w;
+    relSumA += relDeltaA[dimId] * w;
+    relSumB += relDeltaB[dimId] * w;
+  }
+
+  return {
+    idx: clampedIdx,
+    event: currentEvent,
+    breakdown: activeEventBreakdown,
+    lastAnchorDate,
+    absA,
+    absB,
+    totalAbsA: compA / wSum,
+    totalAbsB: compB / wSum,
+    relIdxA: 100 + (relSumA / wSum) * 1.6,
+    relIdxB: 100 + (relSumB / wSum) * 1.6,
+    proxies,
+  };
+}
+
+/** Compute the full timeline trajectory of snapshots for a scenario. */
+export function evaluateFullTimeline(
+  scenario: ScenarioDefinition,
+  options: EvaluationOptions = {}
+): PowerSnapshot[] {
+  return scenario.events.map((_, i) => evaluateScenarioAt(scenario, i, options));
+}
+
+/**
+ * Immutable helper for What-If simulation or game-mod runtime event injection.
+ * Inserts the new event while preserving chronological order.
+ */
+export function injectEvent(
+  scenario: ScenarioDefinition,
+  newEvent: GeopoliticalEvent
+): ScenarioDefinition {
+  const nextEvents = [...scenario.events, newEvent].sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
+  return {
+    ...scenario,
+    events: nextEvents,
+  };
+}

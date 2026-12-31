@@ -1,0 +1,7 @@
+# Core CLI scripts (validate_scenarios.py, calibrate_weights.py, fetch_open_data_blueprint.py)
+# intentionally use Python 3.10+ standard library only (zero mandatory dependencies).
+#
+# Optional packages for live open-data ingestion pipelines:
+# requests>=2.31.0
+# pandas>=2.2.0
+# jsonschema>=4.23.0

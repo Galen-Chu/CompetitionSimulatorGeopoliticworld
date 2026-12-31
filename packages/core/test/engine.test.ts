@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  DIMENSIONS,
+  LEVEL_CONFIG,
+  compareScenarios,
+  evaluateFullTimeline,
+  evaluateScenarioAt,
+  injectEvent,
+  runMetaCalibration,
+  saturationFactor,
+} from "../src/index.ts";
+import type { GeopoliticalEvent, ScenarioDefinition } from "../src/index.ts";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(__dirname, "../../..");
+
+function loadScenario(filename: string): ScenarioDefinition {
+  const fullPath = resolve(repoRoot, "scenarios", filename);
+  return JSON.parse(readFileSync(fullPath, "utf8")) as ScenarioDefinition;
+}
+
+const usCn = loadScenario("us_cn_2022_2026.json");
+const coldWar = loadScenario("cold_war_1947_1991.json");
+const gameMod = loadScenario("game_mod_template.json");
+
+describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
+  it("exposes 6 power dimensions and 4 event levels", () => {
+    assert.equal(DIMENSIONS.length, 6);
+    assert.deepEqual(
+      DIMENSIONS.map((d) => d.id),
+      ["D1", "D2", "D3", "D4", "D5", "D6"]
+    );
+    assert.equal(LEVEL_CONFIG.L1.halfLifeDays, 7);
+    assert.equal(LEVEL_CONFIG.L2.halfLifeDays, 45);
+    assert.equal(LEVEL_CONFIG.L3.halfLifeDays, 270);
+    assert.equal(LEVEL_CONFIG.L4.halfLifeDays, 1800);
+  });
+
+  it("Fix 1: applies soft-cap damping only above 88 / below 12 with 0.45 floor", () => {
+    assert.equal(saturationFactor(88, 1), 1.0);
+    assert.equal(saturationFactor(80, 1), 1.0);
+    assert.equal(saturationFactor(90, -1), 1.0); // Moving away from ceiling is undamped
+    assert.ok(Math.abs(saturationFactor(91, 1) - 0.75) < 1e-9);
+    assert.equal(saturationFactor(98, 1), 0.45); // Floor hit
+    assert.equal(saturationFactor(12, -1), 1.0);
+    assert.ok(Math.abs(saturationFactor(9, -1) - 0.75) < 1e-9);
+    assert.equal(saturationFactor(2, -1), 0.45); // Lower floor hit
+  });
+
+  it("Fix 1 & 3: evaluates US-China 2022-2026 timeline with proxy hedging and SpaceX damping", () => {
+    const e04Snap = evaluateScenarioAt(usCn, 3); // E04 Philippines EDCA
+    assert.equal(e04Snap.event.id, "E04");
+    // PHL starts at a_sec=35, a_eco=-25 -> shift (+37, +10) => a_sec=72, a_eco=-15 => tension=87
+    assert.equal(e04Snap.proxies.PHL.a_sec, 72);
+    assert.equal(e04Snap.proxies.PHL.a_eco, -15);
+    assert.equal(e04Snap.proxies.PHL.hedgingTension, 87);
+    assert.ok(e04Snap.breakdown.proxyFeedback.length === 1);
+    assert.equal(e04Snap.breakdown.proxyFeedback[0].iso, "PHL");
+
+    const e09Snap = evaluateScenarioAt(usCn, 8); // E09 SpaceX vs Qianfan
+    assert.equal(e09Snap.event.id, "E09");
+    assert.equal(e09Snap.event.regime, "win_win");
+    // Both sides progress in D1 & D4, while USA's high D4 score triggers absolute soft-cap damping
+    const d4Break = e09Snap.breakdown.dims.find((d) => d.dim === "D4");
+    assert.ok(d4Break);
+    assert.ok(d4Break.rawA > 0 && d4Break.rawB > 0);
+    assert.equal(d4Break.dampedA, true);
+    assert.equal(d4Break.dampedB, false);
+    // Relative momentum remains uncapped & diverges cleanly
+    assert.ok(e09Snap.relIdxA > e09Snap.relIdxB);
+  });
+
+  it("Fix 2 & 4: tracks Cold War 1947-1991 Sino-Soviet flip and hard-data anchors", () => {
+    const timeline = evaluateFullTimeline(coldWar);
+    assert.equal(timeline.length, 16);
+
+    // Before 1972 Nixon visit (CW09, 1969), China is firmly in the Soviet/Red camp
+    const pre1972 = timeline[8];
+    assert.ok(pre1972.proxies.CHN.composite < -80);
+
+    // After 1972 Nixon visit (CW10), China flips from Red to Blue (positive composite)
+    const nixon1972 = timeline[9];
+    assert.equal(nixon1972.event.id, "CW10");
+    assert.ok(nixon1972.proxies.CHN.composite > 0);
+
+    // Final 1991 dissolution anchor shows USA decisive lead over USSR
+    const final1991 = timeline[15];
+    assert.equal(final1991.event.id, "CW16");
+    assert.equal(final1991.lastAnchorDate, "1991-12-26");
+    assert.ok(final1991.totalAbsA - final1991.totalAbsB > 15);
+  });
+
+  it("supports custom game-mod scenarios and immutable injectEvent what-if simulation", () => {
+    const baseTimeline = evaluateFullTimeline(gameMod);
+    assert.equal(baseTimeline.length, 3);
+    assert.equal(baseTimeline[2].lastAnchorDate, "2141-01-10");
+
+    const customEvent: GeopoliticalEvent = {
+      id: "M04",
+      date: "2141-06-01",
+      title: "Mars Shipyard Automated Fleet Breakthrough",
+      level: "L3",
+      category: "frontier_tech",
+      regime: "zero_sum",
+      mag: 1.3,
+      cred: 0.9,
+      origin: "MRS",
+      arcs: ["SOL", "SYN"],
+      impacts: [
+        { dim: "D4", gamma: 0.6, dirA: 1, sigA: 0.9, dirB: -1, sigB: 0.5 },
+        { dim: "D1", gamma: 0.4, dirA: 1, sigA: 0.8, dirB: -1, sigB: 0.4 },
+      ],
+      proxyShifts: [{ iso: "MRS", dSec: 10, dEco: 15 }],
+      perspectives: { a: "Sol gain", b: "Syndicate loss", n: "Test event" },
+    };
+
+    const mutated = injectEvent(gameMod, customEvent);
+    // Original scenario must remain untouched
+    assert.equal(gameMod.events.length, 3);
+    assert.equal(mutated.events.length, 4);
+
+    const before = evaluateScenarioAt(gameMod, 2);
+    const after = evaluateScenarioAt(mutated, 3);
+    assert.ok(after.totalAbsA > before.totalAbsA);
+    assert.equal(after.proxies.MRS.a_sec, 80);
+  });
+
+  it("runs posterior hard-data Meta-Calibration with exact bounded weight updates", () => {
+    assert.ok(usCn.calibration);
+    const res = runMetaCalibration(usCn.calibration);
+    assert.ok(Math.abs(res.dnPred - -0.6) < 1e-9);
+    assert.ok(Math.abs(res.bPred - 83.4) < 1e-9);
+    assert.ok(Math.abs(res.residual - 1.4) < 1e-9);
+
+    // Verified against Route A stress test: 0.974 / 0.940 / 1.069
+    assert.ok(Math.abs(res.updates[0].wNew - 0.974074) < 1e-4);
+    assert.ok(Math.abs(res.updates[1].wNew - 0.939506) < 1e-4);
+    assert.ok(Math.abs(res.updates[2].wNew - 1.069136) < 1e-4);
+
+    // Extreme override must respect [0.70, 1.30] clamp
+    const extreme = runMetaCalibration(usCn.calibration, 99.0);
+    for (const u of extreme.updates) {
+      assert.ok(u.wNew >= 0.7 && u.wNew <= 1.3);
+    }
+  });
+
+  it("compares US-China modern snapshot against Cold War 1983 SDI benchmark", () => {
+    const modernSnap = evaluateScenarioAt(usCn, usCn.events.length - 1);
+    const cw1983Snap = evaluateScenarioAt(coldWar, 12); // CW13 SDI + CoCom
+    const cmp = compareScenarios(modernSnap, usCn, cw1983Snap, coldWar);
+
+    assert.equal(cmp.dimensionGaps.length, 6);
+    assert.ok(cmp.modernHedgingCount > cmp.benchmarkHedgingCount);
+    assert.ok(cmp.gapCosineSimilarity >= -1 && cmp.gapCosineSimilarity <= 1);
+  });
+});
