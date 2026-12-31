@@ -1,5 +1,7 @@
 // Auto-generated from packages/core/src by scripts/build_web.mjs — DO NOT EDIT DIRECTLY.
 import { evaluateScenarioAt, injectEvent } from "./engine.js";
+import { evaluateGameOutcome } from "./game_rules.js";
+                                                                  
              
                     
              
@@ -280,6 +282,11 @@ export class SimulationSession {
       firedTriggerIds: [...this.firedTriggerIds],
       scenario: deepClone(this.scenario),
     };
+  }
+
+  /** Evaluate current win/loss/ending state against configurable VictoryConfig thresholds. */
+  evaluateOutcome(config                )              {
+    return evaluateGameOutcome(this.scenario, this.getSnapshot(), this.turn, config);
   }
 
   /** Restore a previously saved session state. */

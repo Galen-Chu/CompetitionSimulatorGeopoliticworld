@@ -1,4 +1,4 @@
-# CompetitionSimulatorGeopoliticworld · 雙極地緣政治競爭模擬架構 (`v1.4`)
+# CompetitionSimulatorGeopoliticworld · 雙極地緣政治競爭模擬架構 (`v1.5`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.6-339933.svg)](package.json)
@@ -7,10 +7,10 @@
 一個**純邏輯與視圖解耦（UI-agnostic）**、可插拔劇本的**雙極大國競爭數據模型與模擬引擎**。
 
 同時面向兩大應用場景：
-1. **真實世界地緣政治與歷史回測（Route A / v1.4）**：追蹤「中美博弈（2022–2026）」、「美蘇冷戰 1.0（1947–1991）」與「美日半導體貿易戰（1980–1995）」，內建免金鑰公開硬數據排程自動更新、新聞結構化草稿工具，以及**跨錨點線上閉環後設校正（冷戰回測 RMSE `-9.41%`、美日半導體戰回測 RMSE `-10.76%`）**。
-2. **策略遊戲模組／回合制模擬器 SDK（Route B）**：內建 [`SimulationSession`](packages/core/src/session.ts) 回合狀態機（支援 `stepTurn`、`applyAction`、`undo`、`saveState/loadState`、Seeded PRNG）、**動態門檻連鎖觸發器（`triggers`）**、紅藍策略 AI（`SwingProxyBot` / `WeakestDimensionBot`），以及可由 JSON 驅動的 **3D 軌道與極地自訂圖層（`visualLayers`）**。
+1. **真實世界地緣政治與歷史回測（方向 A）**：追蹤「中美博弈（2022–2026）」、「美蘇冷戰 1.0（1947–1991）」與「美日半導體貿易戰（1980–1995）」，內建免金鑰公開硬數據排程自動更新、新聞結構化草稿工具，以及**跨錨點線上閉環後設校正（冷戰回測 RMSE `-9.41%`、美日半導體戰回測 RMSE `-10.76%`）**。
+2. **可玩策略遊戲模組與跨引擎 SDK（方向 B）**：內建 [`SimulationSession`](packages/core/src/session.ts) 回合狀態機、**7 張行動點（AP）戰略卡牌與多結局勝利條件（[`game_rules.ts`](packages/core/src/game_rules.ts)）**、網頁端 **「大戰略對決模式」**，以及供 Python / Unity / Godot 直接串接的 **JSON-Lines Stdio RPC 橋接器（[`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs)）**。
 
-> **English Summary:** A zero-dependency, UI-agnostic bipolar geopolitical rivalry engine & strategy game-mod SDK featuring six power dimensions (`D1–D6`), dual-track scoring, dual-axis proxy hedging, walk-forward closed-loop Meta-Calibration (`-9.41%` RMSE on Cold War, `-10.76%` RMSE on US–Japan Semiconductor Trade War), quarterly open-data automation, stateful `SimulationSession` with dynamic triggers & bot policies, and a unified 2D Equal Earth + 3D Globe web dashboard (`web/index.html`) deployed via GitHub Pages.
+> **English Summary:** A zero-dependency, UI-agnostic bipolar geopolitical rivalry engine & playable strategy game-mod SDK featuring six power dimensions (`D1–D6`), dual-track scoring, dual-axis proxy hedging, walk-forward closed-loop Meta-Calibration (`-9.41%` RMSE on Cold War, `-10.76%` RMSE on US–Japan), quarterly open-data automation, AP-budgeted Playable Turn Mode with victory/ending evaluation, JSON-Lines stdio RPC bridge for Python/Unity/Godot, and a unified 2D Equal Earth + 3D Globe web dashboard (`web/index.html`).
 
 ---
 
@@ -18,16 +18,15 @@
 
 - **單一資料來源與統一核心（v1.1 P0）**：
   - `scripts/build_web.mjs` 使用 Node 22 原生型別剝離將 `packages/core/src/*.ts` 轉譯為瀏覽器 ESM（`web/core/*.js`），並同步 `scenarios/*.json` 與 `manifest.json`，零第三方相依套件。
-  - 網頁面板 [`web/index.html`](web/index.html) 直接載入統一引擎與劇本清單，支援**拖曳／上傳自訂 JSON 劇本**、**一鍵匯出模擬快照**、**閉環回測 RMSE 視覺化曲線**與**動態觸發器監控面板**，並附帶 [`.github/workflows/pages.yml`](.github/workflows/pages.yml) 自動部署至 GitHub Pages。
+  - 網頁面板 [`web/index.html`](web/index.html) 直接載入統一引擎與劇本清單，支援**拖曳／上傳自訂 JSON 劇本**、**一鍵匯出模擬快照**、**閉環回測 RMSE 曲線**、**動態觸發器監控**與**大戰略對決模式**。
 - **六大國力維度（`D1–D6`）與四大壓力測試規則**：
   - `D1` 前沿科技／太空／生技、`D2` 經濟金融與戰略供應鏈、`D3` 能源／資源／氣候規則、`D4` 軍事與戰略威懾、`D5` 外交與代理版圖、`D6` 內部韌性與社會軟實力（詳見 [`docs/v1_scoring_spec.md`](docs/v1_scoring_spec.md)）。
 - **真實資料管線、季度排程與閉環回測（v1.2–v1.4 方向 A）**：
-  - [`evaluateClosedLoopTimeline`](packages/core/src/calibration.ts) 與 [`runBacktestBenchmark`](packages/core/src/calibration.ts)：在冷戰（7 錨點）與美日半導體戰（5 錨點）上執行無洩漏走步前向回測，分別降低預測 RMSE **9.41%** 與 **10.76%**。
-  - [`scripts/fetch_open_data.py`](scripts/fetch_open_data.py) ＋ [`.github/workflows/update-anchors.yml`](.github/workflows/update-anchors.yml)：每季自動抓取公開免金鑰 World Bank WDI 指標更新 `data/anchors/latest_us_cn_anchors.json` 並自動建立審查 PR。
-  - [`scripts/draft_event.py`](scripts/draft_event.py)：將新聞轉換為符合 Schema 的事件 JSON（自動正規化 `gamma` 總和為 `1.0`），並內建 `--print-llm-prompt` 輸出反偏誤三視角擷取提示詞。
-- **策略遊戲模組 SDK 與 3D 劇本化圖層（v1.3 路線 B）**：
-  - [`SimulationSession`](packages/core/src/session.ts) ＋ [`bots.ts`](packages/core/src/bots.ts)：支援回合推進、條件門檻連鎖事件、撤銷、存檔／讀檔與決定性 AI 對戰沙盤（網頁版提供「AI 推演一回合」按鈕）。
-  - 劇本 JSON 可選配 `visualLayers`（`polarSites`、`orbitalLayers`），如 [`scenarios/game_mod_template.json`](scenarios/game_mod_template.json) 即會於 3D 地球儀動態渲染自訂星際軌道要塞與極地基地。
+  - [`evaluateClosedLoopTimeline`](packages/core/src/calibration.ts) 與 [`runBacktestBenchmark`](packages/core/src/calibration.ts)：冷戰（7 錨點）與美日半導體戰（5 錨點）走步前向回測分別降低 RMSE **9.41%** 與 **10.76%**。
+  - [`scripts/fetch_open_data.py`](scripts/fetch_open_data.py) ＋ [`.github/workflows/update-anchors.yml`](.github/workflows/update-anchors.yml)：每季自動抓取公開免金鑰 World Bank WDI 指標並發起審查 PR。
+- **可玩大戰略模式與跨引擎橋接 SDK（v1.3–v1.5 方向 B）**：
+  - [`game_rules.ts`](packages/core/src/game_rules.ts)：7 張平衡策略卡（每回合 3 AP）與 5 種終局判定（壓倒性霸權、體制崩解、全球同盟圍堵、回合優勢、雙極僵持）。
+  - [`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs) ＋ [`examples/python_bridge_demo.py`](examples/python_bridge_demo.py) ＋ [`docs/game_engine_sdk.md`](docs/game_engine_sdk.md)：零相依跨語言 JSON-Lines RPC 協議，供 Python、Unity C# 與 Godot GDScript 直接呼叫核心引擎。
 
 ---
 
@@ -37,42 +36,46 @@
 CompetitionSimulatorGeopoliticworld/
 ├── packages/core/
 │   ├── src/
-│   │   ├── types.ts            # 完整 TypeScript 資料型別 (Scenario, GroundTruthAnchor, Trigger, VisualLayers...)
-│   │   ├── engine.ts           # 純邏輯 v1.0 評分引擎 (evaluateScenarioAt, injectEvent...)
-│   │   ├── calibration.ts      # 後設校正、線上閉環校正與 RMSE 回測 (runMetaCalibration, runBacktestBenchmark)
-│   │   ├── comparison.ts       # 跨時代結構對照與餘弦相似度 (compareScenarios)
+│   │   ├── types.ts            # 完整 TypeScript 資料型別
+│   │   ├── engine.ts           # 純邏輯 v1.0 評分引擎
+│   │   ├── calibration.ts      # 後設校正、線上閉環校正與 RMSE 回測
+│   │   ├── comparison.ts       # 跨時代結構對照與餘弦相似度
 │   │   ├── session.ts          # 回合制遊戲模組狀態機 (SimulationSession, 觸發器, undo, save/load)
-│   │   ├── bots.ts             # 策略 AI 介面與自動對戰 (SwingProxyBot, WeakestDimensionBot, runAutoMatch)
+│   │   ├── bots.ts             # 策略 AI (SwingProxyBot, WeakestDimensionBot, runAutoMatch)
+│   │   ├── game_rules.ts       # 行動點戰略卡 (ACTION_CARDS) 與多結局勝利判定 (evaluateGameOutcome)
 │   │   └── index.ts            # Barrel export
 │   └── test/
-│       └── engine.test.ts      # Node 22 原生測試套件 (11 項完整單元與整合測試)
+│       └── engine.test.ts      # Node 22 原生測試套件 (12 項完整測試)
 ├── schemas/
 │   └── scenario.schema.json    # JSON Schema (Draft 2020-12) 劇本驗證規範
 ├── scenarios/
-│   ├── us_cn_2022_2026.json    # 中美博弈 (12 關鍵事件 × 37 代理國)
-│   ├── cold_war_1947_1991.json # 美蘇冷戰 1.0 (5 階段 × 16 事件 × 7 歷史硬數據基準錨點)
-│   ├── us_jp_1980_1995.json    # 美日半導體貿易戰 (5 階段 × 8 事件 × 16 節點 × 5 基準錨點 + 觸發器)
-│   └── game_mod_template.json  # 策略遊戲模組範本 (含動態觸發器 triggers 與 3D visualLayers)
+│   ├── us_cn_2022_2026.json    # 中美博弈 (12 事件 × 37 代理國)
+│   ├── cold_war_1947_1991.json # 美蘇冷戰 1.0 (16 事件 × 7 基準錨點)
+│   ├── us_jp_1980_1995.json    # 美日半導體貿易戰 (8 事件 × 5 基準錨點 + 觸發器)
+│   └── game_mod_template.json  # 策略遊戲模組範本 (含 triggers 與 3D visualLayers)
+├── examples/
+│   └── python_bridge_demo.py   # Python 透過 stdio JSON-Lines 驅動核心引擎範例
 ├── data/anchors/
 │   └── latest_us_cn_anchors.json # 公開硬數據錨點快照 (由季度排程自動更新)
 ├── scripts/
 │   ├── build_web.mjs           # 零依賴編譯 packages/core -> web/core/ 並同步劇本 manifest
+│   ├── engine_bridge.mjs       # 跨語言 JSON-Lines Stdio RPC 橋接器 (Unity/Godot/Python)
 │   ├── validate_scenarios.py   # 驗證所有 scenarios/*.json 規則與參照完整性
 │   ├── calibrate_weights.py    # Python 後設校正 CLI
-│   ├── run_backtest.mjs        # 閉環校正 RMSE / MAE 回測基準 CLI (冷戰 & 美日半導體)
-│   ├── fetch_open_data.py      # 公開硬數據抓取與正規化 CLI (--live / --offline-demo)
+│   ├── run_backtest.mjs        # 閉環校正 RMSE / MAE 回測基準 CLI
+│   ├── fetch_open_data.py      # 公開硬數據抓取與正規化 CLI
 │   ├── draft_event.py          # 新聞轉標準事件草稿與 LLM 提示詞生成器
-│   ├── run_bot_match.mjs       # AI vs AI 回合制對戰沙盤 CLI
-│   └── fetch_open_data_blueprint.py
+│   └── run_bot_match.mjs       # AI vs AI 回合制對戰沙盤 CLI
 ├── web/
-│   ├── index.html              # 統一核心版 2D Equal Earth + 3D 地球儀戰情面板 (含回測曲線／觸發器監控／AI 回合)
+│   ├── index.html              # 統一核心版 2D Equal Earth + 3D 地球儀 + 大戰略對決模式
 │   ├── core/                   # 自動同步自 packages/core/src 的瀏覽器 ESM 模組
 │   └── scenarios/              # 自動同步自 scenarios/ 的 JSON 與 manifest.json
 ├── .github/workflows/
 │   ├── ci.yml                  # 自動執行 npm run check
-│   ├── pages.yml               # 合併至 main 時自動啟用並部署 web/ 至 GitHub Pages
+│   ├── pages.yml               # 部署 web/ 至 GitHub Pages
 │   └── update-anchors.yml      # 每季自動抓取公開硬數據並發送更新 PR
 └── docs/
+    ├── game_engine_sdk.md      # 跨引擎串接指南 (TypeScript / Python / Unity / Godot)
     ├── v1_scoring_spec.md
     ├── route_a_scoring_stress_test.md
     └── cold_war_comparison_model.md

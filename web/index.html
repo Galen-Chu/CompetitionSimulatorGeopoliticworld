@@ -101,7 +101,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)]">大國博弈戰情儀表板</h1>
-            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v1.4 · Unified Core & Backtest</span>
+            <span class="text-xs px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] font-mono">Engine v1.5 · Playable Strategy SDK</span>
           </div>
           <p id="era-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">六大國力維度 × 雙軌計分（絕對／相對）× 代理國安全與經貿雙軸光譜 × 硬數據後設校正</p>
         </div>
@@ -131,6 +131,7 @@
           </label>
           <button onclick="openSimulator()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition">+ 模擬突發新聞</button>
           <button onclick="runOneBotTurn()" class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition" title="使用內建紅藍策略 AI (SwingProxyBot vs WeakestDimensionBot) 推進一回合並檢核動態觸發器">AI 推演一回合</button>
+          <button id="btn-play-mode" onclick="togglePlayableDeck()" class="px-2.5 py-1 rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium transition hover:opacity-90" title="開啟可玩雙極大戰略沙盤：選擇陣營、分配行動點 (AP) 並與 AI 對決">大戰略對決模式</button>
           <label class="px-2.5 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] font-medium transition cursor-pointer" title="載入自訂 JSON 劇本或遊戲模組（亦支援直接拖曳 JSON 檔至視窗）">
             匯入劇本 JSON
             <input id="mod-file-input" type="file" accept=".json,application/json" class="hidden" onchange="handleModFileUpload(event)" />
@@ -140,6 +141,56 @@
         </div>
       </div>
     </header>
+
+    <!-- Playable Grand-Strategy Command Deck (v1.5 Direction B) -->
+    <section id="playable-deck" class="hidden bg-[var(--card)] border border-[var(--primary)] rounded-xl p-3.5 sm:p-4 space-y-3 text-xs shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-semibold text-sm text-[var(--foreground)]">雙極大戰略對決模式（Playable Turn Mode）</span>
+          <span id="gm-turn-badge" class="px-2 py-0.5 rounded font-mono bg-[var(--background)] border border-[var(--border)]">第 0 / 8 回合</span>
+          <span id="gm-ap-badge" class="px-2 py-0.5 rounded font-mono font-semibold" style="background:rgba(59,130,246,0.16);color:#3b82f6">行動點 AP：3 / 3</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <select id="gm-player-side" onchange="resetPlayableGame()" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="A">扮演 A 方 (藍)</option>
+            <option value="B">扮演 B 方 (紅)</option>
+          </select>
+          <select id="gm-ai-policy" onchange="renderPlayableDeck()" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="swing">對手 AI：SwingProxyBot（代理國搶奪）</option>
+            <option value="weakest">對手 AI：WeakestDimensionBot（短板補強）</option>
+          </select>
+          <button onclick="undoPlayableTurn()" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]">撤銷回合</button>
+          <button onclick="savePlayableSession()" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]">存檔</button>
+          <label class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)] cursor-pointer">
+            讀檔
+            <input type="file" accept=".json,application/json" class="hidden" onchange="loadPlayableSession(event)" />
+          </label>
+          <button onclick="resetPlayableGame()" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]">重開</button>
+          <button onclick="togglePlayableDeck()" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]">✕</button>
+        </div>
+      </div>
+
+      <!-- Ending / Victory Banner -->
+      <div id="gm-outcome-banner" class="hidden p-3 rounded-lg border space-y-1"></div>
+
+      <!-- Action Cards & Target Proxy Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[var(--muted-foreground)]">點擊下方戰略卡牌加入本回合指令（每回合 3 AP）：</span>
+          <label class="inline-flex items-center gap-1 text-[var(--muted-foreground)]">
+            <span>拉攏目標國：</span>
+            <select id="gm-target-proxy" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="clearPlayableQueue()" class="px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)]">清空已選</button>
+          <button id="gm-commit-btn" onclick="commitPlayableTurn()" class="px-3 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">執行本回合並由 AI 應戰 →</button>
+        </div>
+      </div>
+
+      <div id="gm-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+      <div id="gm-queue-bar" class="text-[11px] text-[var(--muted-foreground)] flex flex-wrap items-center gap-1.5"></div>
+    </section>
 
     <!-- Dual-Track KPI Bar -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -560,11 +611,14 @@
 
 <script type="module">
 import {
+  ACTION_CARDS,
   DIMENSIONS,
   LEVEL_CONFIG,
   SimulationSession,
   SwingProxyBot,
   WeakestDimensionBot,
+  buildActionFromCard,
+  evaluateGameOutcome,
   evaluateScenarioAt,
   evaluateTriggerCondition,
   runBacktestBenchmark,
@@ -1386,7 +1440,9 @@ function setEra(eraKey) {
   state.calibObsOverride = null;
   renderScenarioSwitcher();
   syncSimulatorCountryOptions();
+  syncPlayableProxyDropdown();
   renderAll();
+  renderPlayableDeck();
 }
 
 function setMapLayer(layer) {
@@ -2645,6 +2701,267 @@ function runOneBotTurn() {
   showToast(`AI 完成第 ${res.turn} 回合推演（${res.date}）${trgMsg}`);
 }
 
+// ============================================================================
+// 7. PLAYABLE GRAND-STRATEGY TURN MODE (v1.5 Direction B)
+// ============================================================================
+const gameMode = {
+  open: false,
+  scenarioId: null,
+  session: null,
+  apMax: 3,
+  maxTurns: 8,
+  queuedCards: [], // Array<{ cardId, targetProxyIso }>
+};
+
+function ensurePlayableSession() {
+  const era = ERA_DATA[state.era];
+  if (!era) return null;
+  if (!gameMode.session || gameMode.scenarioId !== state.era) {
+    gameMode.scenarioId = state.era;
+    gameMode.session = new SimulationSession(era, { seed: 2026, daysPerTurn: 45 });
+    gameMode.queuedCards = [];
+  }
+  return gameMode.session;
+}
+
+function togglePlayableDeck() {
+  gameMode.open = !gameMode.open;
+  document.getElementById("playable-deck").classList.toggle("hidden", !gameMode.open);
+  if (gameMode.open) {
+    ensurePlayableSession();
+    syncPlayableProxyDropdown();
+    renderPlayableDeck();
+  }
+}
+
+function syncPlayableProxyDropdown() {
+  const sel = document.getElementById("gm-target-proxy");
+  const era = ERA_DATA[state.era];
+  if (!sel || !era) return;
+  const nonCore = Object.entries(era.proxies).filter(([, pr]) => !pr.core);
+  sel.innerHTML = nonCore
+    .map(([iso, pr]) => `<option value="${iso}" ${iso === state.selectedCountry ? "selected" : ""}>${pr.name} (${iso})</option>`)
+    .join("");
+}
+
+function resetPlayableGame() {
+  const era = ERA_DATA[state.era];
+  if (!era) return;
+  gameMode.scenarioId = state.era;
+  gameMode.session = new SimulationSession(era, { seed: Date.now() % 100000, daysPerTurn: 45 });
+  gameMode.queuedCards = [];
+  syncPlayableProxyDropdown();
+  renderPlayableDeck();
+  showToast(`已重設「${era.name}」大戰略對局`);
+}
+
+function usedAp() {
+  return gameMode.queuedCards.reduce((sum, item) => {
+    const c = ACTION_CARDS.find((x) => x.id === item.cardId);
+    return sum + (c ? c.apCost : 0);
+  }, 0);
+}
+
+function queueActionCard(cardId) {
+  const session = ensurePlayableSession();
+  if (!session) return;
+  const outcome = session.evaluateOutcome({ maxTurns: gameMode.maxTurns });
+  if (outcome.isOver) {
+    showToast("本局已達結局，請點擊「重開」開始新對局。", true);
+    return;
+  }
+  const card = ACTION_CARDS.find((c) => c.id === cardId);
+  if (!card) return;
+  if (usedAp() + card.apCost > gameMode.apMax) {
+    showToast(`行動點不足（需 ${card.apCost} AP，剩餘 ${gameMode.apMax - usedAp()} AP）`, true);
+    return;
+  }
+  const targetProxyIso = card.requiresProxy ? document.getElementById("gm-target-proxy")?.value : undefined;
+  gameMode.queuedCards.push({ cardId, targetProxyIso });
+  renderPlayableDeck();
+}
+
+function removeQueuedCard(index) {
+  gameMode.queuedCards.splice(index, 1);
+  renderPlayableDeck();
+}
+
+function clearPlayableQueue() {
+  gameMode.queuedCards = [];
+  renderPlayableDeck();
+}
+
+function commitPlayableTurn() {
+  const session = ensurePlayableSession();
+  if (!session) return;
+  const outcomeBefore = session.evaluateOutcome({ maxTurns: gameMode.maxTurns });
+  if (outcomeBefore.isOver) {
+    showToast("本局已結束，請點擊「重開」開始新對局。", true);
+    return;
+  }
+  if (gameMode.queuedCards.length === 0) {
+    showToast("請至少選擇一張戰略行動卡再結束回合。", true);
+    return;
+  }
+
+  const playerSide = document.getElementById("gm-player-side")?.value === "B" ? "B" : "A";
+  const aiSide = playerSide === "A" ? "B" : "A";
+  const aiPolicyKey = document.getElementById("gm-ai-policy")?.value;
+  const aiPolicy = aiPolicyKey === "weakest" ? WeakestDimensionBot : SwingProxyBot;
+
+  const sc = session.getScenario();
+  const snap = session.getSnapshot();
+  const nextTurn = session.getTurn() + 1;
+
+  const playerActions = gameMode.queuedCards.map((q) =>
+    buildActionFromCard(q.cardId, playerSide, sc, nextTurn, q.targetProxyIso)
+  );
+  const aiAction = aiPolicy.chooseAction({
+    actor: aiSide,
+    scenario: sc,
+    snapshot: snap,
+    turn: nextTurn,
+    rng: () => session.random(),
+  });
+
+  const res = session.stepTurn([...playerActions, aiAction]);
+  gameMode.queuedCards = [];
+  ERA_DATA[state.era] = session.getScenario();
+  state.timelineIdx = ERA_DATA[state.era].events.length - 1;
+  renderAll();
+  renderPlayableDeck();
+
+  const outcome = session.evaluateOutcome({ maxTurns: gameMode.maxTurns });
+  if (outcome.isOver) {
+    showToast(`對局結束：${outcome.title}`);
+  } else {
+    const trgNote = res.firedTriggers.length > 0 ? ` · 連鎖事件：${res.firedTriggers.join(", ")}` : "";
+    showToast(`第 ${res.turn} 回合結算完成（AI 執行：${aiAction.title}）${trgNote}`);
+  }
+}
+
+function undoPlayableTurn() {
+  const session = ensurePlayableSession();
+  if (!session) return;
+  if (!session.undo()) {
+    showToast("沒有可撤銷的上一回合紀錄。", true);
+    return;
+  }
+  gameMode.queuedCards = [];
+  ERA_DATA[state.era] = session.getScenario();
+  state.timelineIdx = ERA_DATA[state.era].events.length - 1;
+  renderAll();
+  renderPlayableDeck();
+  showToast(`已撤銷至第 ${session.getTurn()} 回合`);
+}
+
+function savePlayableSession() {
+  const session = ensurePlayableSession();
+  if (!session) return;
+  const payload = session.saveState();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${state.era}_save_turn${payload.turn}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`已儲存對局存檔：${a.download}`);
+}
+
+async function loadPlayableSession(event) {
+  const file = event.target?.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const restored = SimulationSession.loadState(parsed);
+    const sc = restored.getScenario();
+    registerScenario(sc, false);
+    state.era = sc.id;
+    gameMode.scenarioId = sc.id;
+    gameMode.session = restored;
+    gameMode.queuedCards = [];
+    state.timelineIdx = sc.events.length - 1;
+    renderScenarioSwitcher();
+    syncSimulatorCountryOptions();
+    syncPlayableProxyDropdown();
+    renderAll();
+    renderPlayableDeck();
+    showToast(`已載入存檔：${sc.name}（第 ${restored.getTurn()} 回合）`);
+  } catch (err) {
+    showToast(`讀取存檔失敗：${err.message}`, true);
+  } finally {
+    if (event.target) event.target.value = "";
+  }
+}
+
+function renderPlayableDeck() {
+  if (!gameMode.open) return;
+  const session = ensurePlayableSession();
+  if (!session) return;
+  const era = ERA_DATA[state.era];
+  const snap = session.getSnapshot();
+  const outcome = session.evaluateOutcome({ maxTurns: gameMode.maxTurns });
+  const remAp = gameMode.apMax - usedAp();
+
+  const sideSel = document.getElementById("gm-player-side");
+  if (sideSel && sideSel.options.length >= 2) {
+    sideSel.options[0].textContent = `扮演 ${era.sideA.name} (A)`;
+    sideSel.options[1].textContent = `扮演 ${era.sideB.name} (B)`;
+  }
+
+  document.getElementById("gm-turn-badge").textContent = `第 ${session.getTurn()} / ${gameMode.maxTurns} 回合`;
+  document.getElementById("gm-ap-badge").textContent = `行動點 AP：${remAp} / ${gameMode.apMax}`;
+
+  const banner = document.getElementById("gm-outcome-banner");
+  if (outcome.isOver) {
+    banner.classList.remove("hidden");
+    banner.style.borderColor = outcome.winner === "A" ? "#3b82f6" : (outcome.winner === "B" ? "#ef4444" : "#f59e0b");
+    banner.style.background = "var(--background)";
+    banner.innerHTML = `
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-semibold text-sm text-[var(--foreground)]">🏆 ${outcome.title}</span>
+        <span class="font-mono text-[var(--muted-foreground)]">結局代碼：${outcome.endingId} · 淨差 ${outcome.metrics.spread >= 0 ? '+' : ''}${outcome.metrics.spread.toFixed(1)}</span>
+      </div>
+      <div class="text-[var(--muted-foreground)]">${outcome.summary}</div>
+    `;
+  } else {
+    banner.classList.add("hidden");
+  }
+
+  document.getElementById("gm-cards-grid").innerHTML = ACTION_CARDS.map((c) => {
+    const disabled = outcome.isOver || remAp < c.apCost;
+    const regColor = c.regime === "lose_lose" ? "#ef4444" : (c.regime === "win_win" ? "#10b981" : "#3b82f6");
+    return `
+      <button onclick="queueActionCard('${c.id}')" ${disabled ? "disabled" : ""} class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] transition space-y-1 ${disabled ? 'opacity-45 cursor-not-allowed' : 'hover:border-[var(--primary)] hover:bg-[var(--accent)]'}">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-semibold text-[var(--foreground)]">${c.name}</span>
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold" style="background:rgba(59,130,246,0.14);color:#3b82f6">${c.apCost} AP</span>
+        </div>
+        <div class="font-mono text-[10px]" style="color:${regColor}">${c.dim} · ${c.level} · ${c.regime}</div>
+        <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">${c.description}</div>
+      </button>
+    `;
+  }).join("");
+
+  const queueEl = document.getElementById("gm-queue-bar");
+  if (gameMode.queuedCards.length === 0) {
+    queueEl.innerHTML = `<span>本回合待執行指令：尚未選擇（淨差勝門檻 ±15.0 · 韌性崩潰線 &lt;52.0 · 同盟圍堵線 78%）</span>`;
+  } else {
+    queueEl.innerHTML = `<span>本回合已排程：</span>` + gameMode.queuedCards.map((q, idx) => {
+      const c = ACTION_CARDS.find((x) => x.id === q.cardId);
+      const tLabel = q.targetProxyIso ? ` → ${q.targetProxyIso}` : "";
+      return `<button onclick="removeQueuedCard(${idx})" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--primary)] text-[var(--foreground)] font-medium hover:opacity-80">${c.name}${tLabel} (${c.apCost} AP) ✕</button>`;
+    }).join("");
+  }
+
+  // Keep target proxy synced with map clicks if user selected a non-core country
+  const sel = document.getElementById("gm-target-proxy");
+  if (sel && snap.proxies[state.selectedCountry] && !snap.proxies[state.selectedCountry].core) {
+    sel.value = state.selectedCountry;
+  }
+}
+
 // Expose inline HTML event handlers onto window for ES Module scope
 Object.assign(window, {
   setEra,
@@ -2669,6 +2986,16 @@ Object.assign(window, {
   handleModFileUpload,
   exportSnapshotJson,
   runOneBotTurn,
+  togglePlayableDeck,
+  resetPlayableGame,
+  queueActionCard,
+  removeQueuedCard,
+  clearPlayableQueue,
+  commitPlayableTurn,
+  undoPlayableTurn,
+  savePlayableSession,
+  loadPlayableSession,
+  renderPlayableDeck,
   toggleTheme,
   renderAll,
 });

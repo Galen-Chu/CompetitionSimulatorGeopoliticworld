@@ -1,4 +1,6 @@
 import { evaluateScenarioAt, injectEvent } from "./engine.ts";
+import { evaluateGameOutcome } from "./game_rules.ts";
+import type { GameOutcome, VictoryConfig } from "./game_rules.ts";
 import type {
   EvaluationOptions,
   GameAction,
@@ -279,6 +281,11 @@ export class SimulationSession {
       firedTriggerIds: [...this.firedTriggerIds],
       scenario: deepClone(this.scenario),
     };
+  }
+
+  /** Evaluate current win/loss/ending state against configurable VictoryConfig thresholds. */
+  evaluateOutcome(config?: VictoryConfig): GameOutcome {
+    return evaluateGameOutcome(this.scenario, this.getSnapshot(), this.turn, config);
   }
 
   /** Restore a previously saved session state. */

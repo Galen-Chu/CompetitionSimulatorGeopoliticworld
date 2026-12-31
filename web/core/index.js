@@ -33,3 +33,16 @@ export {
                      
             
                    
+export {
+  ACTION_CARDS,
+  buildActionFromCard,
+  evaluateGameOutcome,
+  getActionCard,
+} from "./game_rules.js";
+             
+                       
+               
+             
+              
+                
+                         
