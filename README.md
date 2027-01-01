@@ -85,7 +85,7 @@ CompetitionSimulatorGeopoliticworld/
 │   ├── scenarios/              # 自動同步自 scenarios/ 的 JSON 與 manifest.json
 │   └── news/                   # 自動同步自 data/news/latest_candidates.json
 ├── .github/workflows/
-│   ├── ci.yml                  # 自動執行 npm run check
+│   ├── ci.yml                  # 自動執行 npm run check 與型別檢查
 │   ├── pages.yml               # 部署 web/ 至 GitHub Pages
 │   ├── ingest-news.yml         # 每日 10:00 (台北時間) 自動掃描中美即時新聞並開立帶影響預覽之審查 PR
 │   └── update-anchors.yml      # 每季自動抓取公開硬數據並發送更新 PR
@@ -100,7 +100,7 @@ CompetitionSimulatorGeopoliticworld/
 
 ## 快速開始 · Quick Start
 
-環境需求：**Node.js >= 22.6** 與 **Python >= 3.10**（零外部套件依賴，無需 `npm install`）。
+環境需求：**Node.js >= 22.6** 與 **Python >= 3.10**（零外部套件依賴，無需 `npm install`）。型別檢查 `npm run typecheck` 為開發選用，需先執行 `npm ci`。
 
 ```bash
 # 1. 一鍵驗證全部流程（前核心同步 + 單元測試 + 劇本驗證 + 後設校正 + 冷戰 RMSE 回測 + 硬數據正規化 + AI 對戰）

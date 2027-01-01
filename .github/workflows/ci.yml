@@ -25,3 +25,21 @@ jobs:
 
       - name: Run engine tests, scenario validation, and meta-calibration demo
         run: npm run check
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install TypeScript
+        run: npm ci
+
+      - name: Check types
+        run: npm run typecheck
