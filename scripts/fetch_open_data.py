@@ -109,6 +109,8 @@ def fetch_wb_latest(country_iso3: str, indicator_code: str, timeout: float = 12.
 def build_anchor_report(live: bool, countries: tuple[str, str] = ("USA", "CHN")) -> dict[str, Any]:
     raw_observations: dict[str, list[dict[str, Any]]] = {c: [] for c in countries}
     normalized_scores: dict[str, dict[str, float]] = {c: {} for c in countries}
+    live_count = 0
+    fixture_count = 0
 
     for iso in countries:
         for ind in WB_INDICATORS:
@@ -118,10 +120,16 @@ def build_anchor_report(live: bool, countries: tuple[str, str] = ("USA", "CHN"))
                     obs = fetch_wb_latest(iso, ind["code"])
                 except (urllib.error.URLError, TimeoutError, ValueError) as exc:
                     print(f"[WARN] Live fetch failed for {iso}/{ind['code']}: {exc}; falling back to fixture", file=sys.stderr)
-            if obs is None:
+                else:
+                    if obs is None:
+                        print(f"[WARN] No live data for {iso}/{ind['code']}; falling back to fixture", file=sys.stderr)
+            if obs is not None:
+                live_count += 1
+            else:
                 obs = OFFLINE_FIXTURE.get(iso, {}).get(ind["code"])
-            if obs is None:
-                continue
+                if obs is None:
+                    continue
+                fixture_count += 1
 
             score = normalize_to_anchor_score(obs["value"], ind["low"], ind["high"])
             normalized_scores[iso][ind["dim"]] = score
@@ -137,9 +145,19 @@ def build_anchor_report(live: bool, countries: tuple[str, str] = ("USA", "CHN"))
                 }
             )
 
+    # Label by where the values actually came from, not by the mode requested.
+    if live_count == 0:
+        mode = "offline-fixture"
+    elif fixture_count == 0:
+        mode = "live"
+    else:
+        mode = "partial-live"
+
     return {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "mode": "live" if live else "offline-fixture",
+        "mode": mode,
+        "liveObservationCount": live_count,
+        "fixtureObservationCount": fixture_count,
         "actors": list(countries),
         "normalizedDimensionAnchors": normalized_scores,
         "observations": raw_observations,
@@ -166,6 +184,7 @@ def main() -> int:
         return 0
 
     print(f"=== Open-Data Anchor Report ({report['mode']}) ===")
+    print(f"Observations: {report['liveObservationCount']} live, {report['fixtureObservationCount']} fixture")
     for iso in report["actors"]:
         print(f"\nActor: {iso}")
         print(f"  {'Dim':<5} {'Year':<6} {'Score':>7}  {'Indicator':<22} {'Raw Value':>16}")
