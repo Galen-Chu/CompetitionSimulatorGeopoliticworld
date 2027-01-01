@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
@@ -376,6 +376,45 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
       assertValidInbox(inbox);
       assert.equal(inbox.candidateCount, 2);
       assert.equal(inbox.l1DigestCount, 1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("v2.1 Real-Time News Pipeline: already proposed events are not counted as new", () => {
+    const dir = mkdtempSync(join(tmpdir(), "news-new-"));
+    try {
+      const write = (name: string, candidates: Array<[id: string, url: string]>): string => {
+        const path = join(dir, name);
+        const body = {
+          generatedAt: name,
+          candidates: candidates.map(([id, url]) => ({ articleUrls: [url], event: { id } })),
+        };
+        writeFileSync(path, JSON.stringify(body));
+        return path;
+      };
+      const count = (...paths: string[]): number =>
+        Number(
+          execFileSync("python3", ["scripts/count_new_candidates.py", ...paths], {
+            cwd: repoRoot,
+            encoding: "utf8",
+          })
+        );
+
+      const main = write("main.json", [["E1", "https://example.org/a"]]);
+      const earlier = write("earlier.json", [["E2", "https://example.org/b"]]);
+      const renamed = write("renamed.json", [
+        ["E1X", "https://example.org/a?utm_source=rss"],
+        ["E2", "https://example.org/b2"],
+      ]);
+      const mixed = write("mixed.json", [
+        ["E1", "https://example.org/a"],
+        ["E3", "https://example.org/c"],
+      ]);
+      assert.equal(count(renamed, main, earlier), 0);
+      assert.equal(count(renamed, main), 1);
+      assert.equal(count(mixed, main, earlier), 1);
+      assert.equal(count(mixed), 2);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

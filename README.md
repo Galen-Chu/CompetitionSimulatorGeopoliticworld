@@ -49,7 +49,7 @@ CompetitionSimulatorGeopoliticworld/
 │   │   ├── multipolar.ts       # 第三勢力板塊自主度與 2026-2030 多分支情境樹引擎
 │   │   └── index.ts            # Barrel export
 │   └── test/
-│       └── engine.test.ts      # Node 22 原生測試套件 (16 項完整測試)
+│       └── engine.test.ts      # Node 22 原生測試套件 (17 項完整測試)
 ├── schemas/
 │   └── scenario.schema.json    # JSON Schema (Draft 2020-12) 劇本驗證規範
 ├── scenarios/
@@ -66,6 +66,7 @@ CompetitionSimulatorGeopoliticworld/
 │   ├── build_web.mjs           # 零依賴編譯 packages/core -> web/core/ 並同步劇本與新聞收件匣
 │   ├── ingest_news.py          # 即時新聞抓取 (GDELT 2.0 + 跨立場 RSS) 與叢集去重 CLI
 │   ├── score_news_events.py    # 雙模式評分引擎 (Gemini REST API / 零金鑰規則降級 + Fix 1-4 防呆)
+│   ├── count_new_candidates.py # 比對既有收件匣與歷次每日新聞分支，避免重複開立審查 PR
 │   ├── preview_news_impact.mjs # 以 TS 核心試算候選新聞合入前後美中分數 Diff 報告
 │   ├── engine_bridge.mjs       # 跨語言 JSON-Lines Stdio RPC 橋接器 (Unity/Godot/Python)
 │   ├── run_branches.mjs        # 2026-2030 多分支推演樹與第三極自主度 CLI
