@@ -295,6 +295,10 @@
         "sources": {
           "type": "array",
           "items": { "type": "string" }
+        },
+        "sourceUrls": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^https://" }
         }
       }
     },

@@ -97,6 +97,8 @@ export interface GeopoliticalEvent {
   proxyShifts?: ProxyAlignmentShift[];
   perspectives: EventPerspectives;
   sources?: string[];
+  /** Links to the reports behind an event promoted from the news inbox. */
+  sourceUrls?: string[];
 }
 
 export interface CalibrationCategoryItem {
