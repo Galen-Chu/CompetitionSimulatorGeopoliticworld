@@ -26,6 +26,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,14 +42,15 @@ RSS_FEEDS: list[dict[str, str]] = [
     {"id": "bbc_asia", "name": "BBC News Asia", "stance": "western", "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml"},
     {"id": "spacenews", "name": "SpaceNews", "stance": "global_tech", "url": "https://spacenews.com/feed/"},
     {"id": "scmp_china", "name": "SCMP China", "stance": "asia_pacific", "url": "https://www.scmp.com/rss/4/feed"},
-    {"id": "focus_taiwan", "name": "Focus Taiwan / CNA", "stance": "asia_pacific", "url": "https://focustaiwan.tw/rss/politics.xml"},
+    {"id": "focus_taiwan", "name": "Focus Taiwan / CNA", "stance": "asia_pacific", "url": "https://feeds.feedburner.com/rsscna/engnews"},
 ]
 
+# GDELT syntax: a space means AND, and OR groups cannot be nested. Long queries are
+# rejected with a plain-text error, so keep this short; is_relevant_article() refines.
 GDELT_QUERY = (
-    '(("United States" OR US OR Washington) AND (China OR Beijing OR PLA)) '
-    'AND (semiconductor OR chip OR AI OR quantum OR Starlink OR satellite OR tariff '
-    'OR sanction OR "South China Sea" OR Taiwan OR Philippines OR biotech OR drone '
-    'OR nuclear OR "rare earth" OR TikTok OR shipbuilding OR Panama)'
+    '("United States" OR Washington OR Trump) (China OR Beijing) '
+    '(semiconductor OR chips OR satellite OR tariff OR sanctions OR Taiwan '
+    'OR Philippines OR drone OR nuclear OR "rare earth") sourcelang:english'
 )
 
 STOPWORDS = {
@@ -139,13 +141,41 @@ def extract_entities(text: str) -> set[str]:
     return tokenize(text) & HIGH_SIGNAL_ENTITIES
 
 
+CHINA_SIDE_RE = re.compile(r"\b(?:china|chinese|beijing|pla|taiwan|taiwanese)\b|中共|中國", re.IGNORECASE)
+US_SIDE_RE = re.compile(r"\b(?:united states|washington|pentagon|white house)\b|\bu\.s\.|美國|美方", re.IGNORECASE)
+US_ACRONYM_RE = re.compile(r"\bUS\b")  # case-sensitive so the pronoun "us" does not match
+
+
 def is_relevant_article(article: dict[str, Any]) -> bool:
-    blob = f"{article.get('title', '')} {article.get('summary', '')}".lower()
-    has_actor = any(k in blob for k in ("china", "beijing", "chinese", "pla", "taiwan", "中共", "中國")) and any(
-        k in blob for k in ("u.s.", "us ", "united states", "washington", "pentagon", "white house", "美國", "美方")
-    )
-    has_topic = len(extract_entities(blob)) >= 1
-    return has_actor and has_topic
+    text = f"{article.get('title', '')} {article.get('summary', '')}"
+    has_us = bool(US_SIDE_RE.search(text) or US_ACRONYM_RE.search(text))
+    return has_us and bool(CHINA_SIDE_RE.search(text)) and bool(extract_entities(text))
+
+
+def parse_gdelt_payload(body: str) -> dict[str, Any]:
+    """Parse a GDELT response, surfacing its plain-text errors (sent with HTTP 200)."""
+    try:
+        payload = json.loads(body, strict=False)
+    except json.JSONDecodeError:
+        detail = re.sub(r"\s+", " ", body).strip()[:200] or "empty response"
+        raise ValueError(f"non-JSON response: {detail}") from None
+    if not isinstance(payload, dict):
+        raise ValueError(f"unexpected JSON {type(payload).__name__}")
+    return payload
+
+
+def fetch_gdelt_body(req: urllib.request.Request, attempts: int = 3, wait_seconds: float = 10.0) -> str:
+    """Fetch with spaced retries: GDELT allows one request per 5 seconds per IP (HTTP 429)."""
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return resp.read().decode("utf-8", errors="replace")
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
+            permanent = isinstance(exc, urllib.error.HTTPError) and exc.code != 429 and exc.code < 500
+            if permanent or attempt == attempts:
+                raise
+            time.sleep(wait_seconds)
+    raise AssertionError("unreachable")
 
 
 def fetch_gdelt_articles(lookback_hours: int = 36, max_records: int = 40) -> list[dict[str, Any]]:
@@ -161,8 +191,7 @@ def fetch_gdelt_articles(lookback_hours: int = 36, max_records: int = 40) -> lis
     )
     url = f"https://api.gdeltproject.org/api/v2/doc/doc?{params}"
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
+    payload = parse_gdelt_payload(fetch_gdelt_body(req))
     out: list[dict[str, Any]] = []
     for art in payload.get("articles", []) or []:
         title = str(art.get("title", "")).strip()

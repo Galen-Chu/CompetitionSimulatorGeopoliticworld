@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -40,6 +42,31 @@ const usCn = loadScenario("us_cn_2022_2026.json");
 const coldWar = loadScenario("cold_war_1947_1991.json");
 const usJp = loadScenario("us_jp_1980_1995.json");
 const gameMod = loadScenario("game_mod_template.json");
+
+interface NewsInbox {
+  candidateCount: number;
+  l1DigestCount: number;
+  candidates: Array<{ event: GeopoliticalEvent }>;
+  l1Digest: Array<{ event: GeopoliticalEvent }>;
+}
+
+/** Invariants that hold for any news day, however many events it produced. */
+function assertValidInbox(inbox: NewsInbox): void {
+  assert.equal(inbox.candidateCount, inbox.candidates.length);
+  assert.equal(inbox.l1DigestCount, inbox.l1Digest.length);
+  for (const item of inbox.l1Digest) assert.equal(item.event.level, "L1");
+
+  let merged = usCn;
+  for (const { event: ev } of inbox.candidates) {
+    assert.notEqual(ev.level, "L1");
+    const gammaSum = ev.impacts.reduce((s, imp) => s + imp.gamma, 0);
+    assert.ok(Math.abs(gammaSum - 1.0) < 1e-6);
+    assert.ok(ev.perspectives.a && ev.perspectives.b && ev.perspectives.n);
+    merged = injectEvent(merged, ev);
+  }
+  const after = evaluateScenarioAt(merged, merged.events.length - 1);
+  assert.ok(after.totalAbsA > 0 && after.totalAbsB > 0);
+}
 
 describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
   it("exposes 6 power dimensions and 4 event levels", () => {
@@ -327,28 +354,30 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     assert.equal(res.turn, 1);
   });
 
-  it("v2.1 Real-Time News Pipeline: L2+ candidates satisfy schema invariants and inject cleanly", () => {
-    const inbox = JSON.parse(
-      readFileSync(resolve(repoRoot, "data/news/latest_candidates.json"), "utf8")
-    ) as {
-      candidateCount: number;
-      l1DigestCount: number;
-      candidates: Array<{ event: GeopoliticalEvent }>;
-    };
-    assert.ok(inbox.candidateCount >= 2);
-    assert.ok(inbox.l1DigestCount >= 1);
+  it("v2.1 Real-Time News Pipeline: committed inbox is valid and injects cleanly", () => {
+    assertValidInbox(
+      JSON.parse(readFileSync(resolve(repoRoot, "data/news/latest_candidates.json"), "utf8")) as NewsInbox
+    );
+  });
 
-    let merged = usCn;
-    for (const item of inbox.candidates) {
-      const ev = item.event;
-      assert.notEqual(ev.level, "L1");
-      const gammaSum = ev.impacts.reduce((s, imp) => s + imp.gamma, 0);
-      assert.ok(Math.abs(gammaSum - 1.0) < 1e-6);
-      assert.ok(ev.perspectives.a && ev.perspectives.b && ev.perspectives.n);
-      merged = injectEvent(merged, ev);
+  it("v2.1 Real-Time News Pipeline: offline fixture keeps L2+ events and filters L1 rhetoric", () => {
+    const dir = mkdtempSync(join(tmpdir(), "news-pipeline-"));
+    try {
+      const clusters = join(dir, "clusters.json");
+      const out = join(dir, "candidates.json");
+      const opts = { cwd: repoRoot, stdio: "pipe" } as const;
+      execFileSync("python3", ["scripts/ingest_news.py", "--offline-demo", "--out", clusters], opts);
+      execFileSync(
+        "python3",
+        ["scripts/score_news_events.py", "--clusters", clusters, "--out", out, "--force-heuristic"],
+        opts
+      );
+      const inbox = JSON.parse(readFileSync(out, "utf8")) as NewsInbox;
+      assertValidInbox(inbox);
+      assert.equal(inbox.candidateCount, 2);
+      assert.equal(inbox.l1DigestCount, 1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
-
-    const after = evaluateScenarioAt(merged, merged.events.length - 1);
-    assert.ok(after.totalAbsA > 0 && after.totalAbsB > 0);
   });
 });
