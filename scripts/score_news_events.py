@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from draft_event import LLM_EXTRACTION_PROMPT, normalize_gammas
+from news_direction import cluster_action
 
 VALID_DIMS = {"D1", "D2", "D3", "D4", "D5", "D6"}
 VALID_LEVELS = {"L1", "L2", "L3", "L4"}
@@ -111,7 +112,7 @@ def sanitize_event(
             raw_impacts = filtered
 
     if not raw_impacts:
-        raw_impacts = [{"dim": "D2", "gamma": 1.0, "dirA": -1, "sigA": 0.4, "dirB": -1, "sigB": 0.5}]
+        raw_impacts = [{"dim": "D2", "gamma": 1.0, "dirA": 0, "sigA": 0.4, "dirB": 0, "sigB": 0.5}]
 
     cleaned_impacts = normalize_gammas(
         [
@@ -151,18 +152,97 @@ def sanitize_event(
         "sources": list(dict.fromkeys(list(event.get("sources") or []) + cluster["sources"]))[:5],
     }
 
+    undetermined = all(imp["dirA"] == 0 and imp["dirB"] == 0 for imp in cleaned_impacts)
+    if level == "L4":
+        warning = "L4 歷史轉折層級（半衰期 1800 天）須經人工覆核"
+    elif undetermined:
+        warning = "無法從標題可靠判定行動方與影響方向，方向已設為 0（不影響分數），請人工判定後再採用"
+    elif scorer_mode == "heuristic":
+        warning = "由零金鑰規則引擎自動產出草稿，建議合併前快速核對三視角敘述"
+    else:
+        warning = ""
+
     return {
         "clusterId": cluster["clusterId"],
         "scorerMode": scorer_mode,
         "sourceCount": cluster["sourceCount"],
         "stanceCoverage": cluster["stanceCoverage"],
-        "requiresManualReview": level == "L4" or scorer_mode == "heuristic",
-        "reviewWarning": "L4 歷史轉折層級（半衰期 1800 天）須經人工覆核" if level == "L4" else (
-            "由零金鑰規則引擎自動產出草稿，建議合併前快速核對三視角敘述" if scorer_mode == "heuristic" else ""
-        ),
+        "directionStatus": "undetermined" if undetermined else "determined",
+        "requiresManualReview": level == "L4" or undetermined or scorer_mode == "heuristic",
+        "reviewWarning": warning,
         "articleUrls": [a.get("url", "") for a in cluster.get("articles", []) if a.get("url")],
         "event": sanitized,
     }
+
+
+TECH_TERMS = {"semiconductor", "semiconductors", "chip", "chips", "euv", "asml", "photonics", "optical", "quantum", "ai", "compute"}
+SPACE_TERMS = {"space", "nasa", "starlink", "starshield", "qianfan", "satellite", "satellites", "spacex", "tiangong"}
+MILITARY_TERMS = {
+    "military", "army", "navy", "naval", "warship", "warships", "missile", "missiles", "troops", "arms", "pla",
+    "drone", "drones", "patrol", "patrols", "drill", "drills", "edca", "defence", "defense", "amphibious", "coast",
+}
+TRADE_TERMS = {"tariff", "tariffs", "sanction", "sanctions", "shipbuilding", "trade"}
+ENERGY_TERMS = {"nuclear", "smr", "grid", "lithium", "minerals", "earths"}
+BIOTECH_TERMS = {"biotech", "biosecure", "pharma"}
+MEDIA_TERMS = {"tiktok", "bytedance"}
+DOMAINS = (
+    ("media", MEDIA_TERMS), ("biotech", BIOTECH_TERMS), ("tech", TECH_TERMS), ("space", SPACE_TERMS),
+    ("military", MILITARY_TERMS), ("energy", ENERGY_TERMS), ("trade", TRADE_TERMS),
+)
+
+# Per domain: category, then (dimension, gamma, actor strength, rival strength).
+ADVANCE_PROFILES: dict[str, tuple[str, list[tuple[str, float, float, float]]]] = {
+    "tech": ("frontier_tech", [("D1", 0.70, 0.75, 0.50), ("D2", 0.30, 0.50, 0.40)]),
+    "space": ("space_tech_mil", [("D1", 0.50, 0.85, 0.50), ("D4", 0.50, 0.80, 0.45)]),
+    "military": ("military_proxy", [("D4", 1.00, 0.60, 0.50)]),
+    "energy": ("energy_logistics", [("D3", 0.65, 0.60, 0.50), ("D2", 0.35, 0.45, 0.40)]),
+    "biotech": ("biotech_policy", [("D1", 0.60, 0.55, 0.40), ("D2", 0.40, 0.45, 0.35)]),
+    "trade": ("industrial_capacity", [("D2", 1.00, 0.50, 0.40)]),
+    "media": ("media_cognitive", [("D6", 1.00, 0.45, 0.45)]),
+    "diplomacy": ("diplomacy_proxy", [("D6", 0.60, 0.45, 0.45), ("D2", 0.40, 0.25, 0.35)]),
+}
+
+# Per domain: category, regime, then (dimension, gamma, actor direction, actor strength, rival strength).
+# The rival always loses; the actor may gain leverage or pay its own cost.
+RESTRICT_PROFILES: dict[str, tuple[str, str, list[tuple[str, float, int, float, float]]]] = {
+    "tech": ("export_control_sanction", "lose_lose", [("D1", 0.60, 1, 0.70, 0.90), ("D2", 0.40, -1, 0.35, 0.80)]),
+    "energy": ("export_control_sanction", "lose_lose", [("D3", 0.60, 1, 0.50, 0.70), ("D2", 0.40, -1, 0.35, 0.60)]),
+    "biotech": ("biotech_policy", "lose_lose", [("D2", 0.60, -1, 0.35, 0.75), ("D1", 0.40, 1, 0.45, 0.65)]),
+    "media": ("media_cognitive", "zero_sum", [("D6", 0.60, 1, 0.45, 0.45), ("D2", 0.40, -1, 0.25, 0.35)]),
+    "default": ("export_control_sanction", "lose_lose", [("D2", 0.75, -1, 0.50, 0.80), ("D6", 0.25, -1, 0.30, 0.45)]),
+}
+
+
+def classify_domain(titles: list[str], blob: str) -> str:
+    """Pick the domain from headlines first; article summaries are only a fallback."""
+    for text in (" ".join(titles).lower(), blob):
+        words = set(re.findall(r"[a-z0-9]+", text))
+        for name, terms in DOMAINS:
+            if words & terms:
+                return name
+    return "diplomacy"
+
+
+def build_impacts(domain: str, action: tuple[str, str] | None) -> tuple[str, str, list[dict[str, Any]]]:
+    """Return (category, regime, impacts). Directions follow the actor, never the topic alone."""
+
+    def impact(dim: str, gamma: float, actor: tuple[int, float], rival: tuple[int, float]) -> dict[str, Any]:
+        a, b = (rival, actor) if action and action[0] == "B" else (actor, rival)
+        return {"dim": dim, "gamma": gamma, "dirA": a[0], "sigA": a[1], "dirB": b[0], "sigB": b[1]}
+
+    category, profile = ADVANCE_PROFILES[domain]
+    if action is None:
+        return category, "unilateral", [impact(d, g, (0, x), (0, y)) for d, g, x, y in profile]
+    kind = action[1]
+    if kind == "ease":
+        return "diplomacy_proxy", "win_win", [impact("D2", 1.0, (1, 0.45), (1, 0.45))]
+    if kind == "restrict":
+        category, regime, rows = RESTRICT_PROFILES.get(domain, RESTRICT_PROFILES["default"])
+        return category, regime, [impact(d, g, (sign, x), (-1, y)) for d, g, sign, x, y in rows]
+    # Only direct military moves cost the rival; other advances just lift the actor.
+    if kind == "advance" and domain == "military":
+        return category, "zero_sum", [impact(d, g, (1, x), (-1, y)) for d, g, x, y in profile]
+    return category, "unilateral", [impact(d, g, (1, x), (0, y)) for d, g, x, y in profile]
 
 
 def score_with_heuristic(cluster: dict[str, Any], valid_isos: set[str]) -> dict[str, Any]:
@@ -170,7 +250,7 @@ def score_with_heuristic(cluster: dict[str, Any], valid_isos: set[str]) -> dict[
     blob = " ".join(
         [cluster["leadTitle"]] + [f"{a.get('title', '')} {a.get('summary', '')}" for a in cluster.get("articles", [])]
     ).lower()
-    ents = set(cluster.get("entities", []))
+    titles = list(dict.fromkeys([cluster["leadTitle"]] + [a.get("title", "") for a in cluster.get("articles", [])]))
     proxies = detect_proxies(blob, valid_isos)
 
     # Filter routine single-source rhetoric as L1
@@ -186,73 +266,24 @@ def score_with_heuristic(cluster: dict[str, Any], valid_isos: set[str]) -> dict[
     else:
         level = "L2"
 
-    # Domain routing across D1-D6
-    impacts: list[dict[str, Any]] = []
-    proxy_shifts: list[dict[str, Any]] = []
-    category = "diplomacy_proxy"
-    regime = "zero_sum"
+    # Topic picks the dimensions; who acted, and how, picks the directions.
+    action = cluster_action(titles)
+    domain = classify_domain(titles, blob)
+    category, regime, impacts = build_impacts(domain, action)
     mag = 1.25 if level == "L3" else 1.10
-    origin = proxies[0] if proxies else "USA"
-
-    if ents & {"semiconductor", "chip", "chips", "euv", "asml", "photonics", "optical", "quantum", "ai", "compute"}:
-        if any(k in blob for k in ("export control", "export restrictions", "tightens", "ban", "sanction", "restrict")):
-            category = "export_control_sanction"
-            regime = "lose_lose"
-            impacts = [
-                {"dim": "D1", "gamma": 0.60, "dirA": 1, "sigA": 0.70, "dirB": -1, "sigB": 0.90},
-                {"dim": "D2", "gamma": 0.40, "dirA": -1, "sigA": 0.35, "dirB": -1, "sigB": 0.80},
-            ]
-            for iso in proxies[:2]:
-                proxy_shifts.append({"iso": iso, "dSec": 4, "dEco": 6})
-        else:
-            category = "frontier_tech"
-            regime = "win_win"
-            impacts = [
-                {"dim": "D1", "gamma": 0.70, "dirA": 1, "sigA": 0.75, "dirB": 1, "sigB": 0.65},
-                {"dim": "D2", "gamma": 0.30, "dirA": 1, "sigA": 0.50, "dirB": 1, "sigB": 0.50},
-            ]
-    elif ents & {"philippines", "taiwan", "edca", "drone", "drones"} or "patrol" in blob or "drill" in blob:
-        category = "military_proxy"
-        regime = "zero_sum"
-        impacts = [
-            {"dim": "D4", "gamma": 1.00, "dirA": 1, "sigA": 0.60, "dirB": -1, "sigB": 0.50},
-        ]
-        if proxies:
-            proxy_shifts.append({"iso": proxies[0], "dSec": 8, "dEco": 2})
-    elif ents & {"starlink", "starshield", "qianfan", "satellite", "spacex", "tiangong"}:
-        category = "space_tech_mil"
-        regime = "win_win"
-        impacts = [
-            {"dim": "D1", "gamma": 0.50, "dirA": 1, "sigA": 0.85, "dirB": 1, "sigB": 0.50},
-            {"dim": "D4", "gamma": 0.50, "dirA": 1, "sigA": 0.80, "dirB": 1, "sigB": 0.45},
-        ]
-    elif ents & {"tariff", "tariffs", "sanction", "sanctions", "shipbuilding"}:
-        category = "export_control_sanction"
-        regime = "lose_lose"
-        impacts = [
-            {"dim": "D2", "gamma": 0.75, "dirA": -1, "sigA": 0.50, "dirB": -1, "sigB": 0.80},
-            {"dim": "D6", "gamma": 0.25, "dirA": -1, "sigA": 0.30, "dirB": -1, "sigB": 0.45},
-        ]
-    elif ents & {"nuclear", "smr", "grid", "rare", "earth", "lithium"}:
-        category = "energy_logistics"
-        regime = "zero_sum"
-        impacts = [
-            {"dim": "D3", "gamma": 0.65, "dirA": 1, "sigA": 0.60, "dirB": 1, "sigB": 0.70},
-            {"dim": "D2", "gamma": 0.35, "dirA": 1, "sigA": 0.45, "dirB": 1, "sigB": 0.55},
-        ]
-    elif ents & {"biotech", "biosecure", "pharma"}:
-        category = "biotech_policy"
-        regime = "lose_lose"
-        impacts = [
-            {"dim": "D2", "gamma": 0.60, "dirA": -1, "sigA": 0.35, "dirB": -1, "sigB": 0.75},
-            {"dim": "D1", "gamma": 0.40, "dirA": 1, "sigA": 0.45, "dirB": -1, "sigB": 0.65},
-        ]
+    if action and action[0] == "A":
+        origin = "USA"
+    elif action and action[0] == "B":
+        origin = "CHN"
     else:
-        category = "media_cognitive" if (ents & {"tiktok", "bytedance"}) else "diplomacy_proxy"
-        impacts = [
-            {"dim": "D6", "gamma": 0.60, "dirA": 1, "sigA": 0.45, "dirB": -1, "sigB": 0.45},
-            {"dim": "D2", "gamma": 0.40, "dirA": -1, "sigA": 0.25, "dirB": -1, "sigB": 0.35},
-        ]
+        origin = proxies[0] if proxies else "USA"
+
+    # Partner realignment is only modelled for US-led moves, where its direction is known.
+    proxy_shifts: list[dict[str, Any]] = []
+    if action == ("A", "restrict") and domain == "tech":
+        proxy_shifts = [{"iso": iso, "dSec": 4, "dEco": 6} for iso in proxies[:2]]
+    elif action == ("A", "advance") and domain == "military" and proxies:
+        proxy_shifts = [{"iso": proxies[0], "dSec": 8, "dEco": 2}]
 
     draft = {
         "id": f"NEWS_{cluster['clusterId']}",
@@ -270,7 +301,7 @@ def score_with_heuristic(cluster: dict[str, Any], valid_isos: set[str]) -> dict[
         "perspectives": {
             "a": f"美方視角：針對「{cluster['leadTitle']}」強調安全護欄、盟友協作與關鍵技術優勢。",
             "b": f"中方視角：針對「{cluster['leadTitle']}」強調自主替代、供應鏈韌性與對等反制。",
-            "n": f"客觀拆解：綜合 {cluster['sourceCount']} 家媒體（{', '.join(cluster['sources'])}）交叉比對，判定為 {level}／{regime}（可信度 {cluster['estimatedCredibility']:.2f}）。",
+            "n": f"客觀拆解：綜合 {cluster['sourceCount']} 家媒體（{', '.join(cluster['sources'])}）交叉比對，判定為 {level}／{regime if action else '方向待人工判定'}（可信度 {cluster['estimatedCredibility']:.2f}）。",
         },
         "sources": cluster["sources"],
     }

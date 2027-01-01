@@ -66,6 +66,8 @@ CompetitionSimulatorGeopoliticworld/
 │   ├── build_web.mjs           # 零依賴編譯 packages/core -> web/core/ 並同步劇本與新聞收件匣
 │   ├── ingest_news.py          # 即時新聞抓取 (GDELT 2.0 + 跨立場 RSS) 與叢集去重 CLI
 │   ├── score_news_events.py    # 雙模式評分引擎 (Gemini REST API / 零金鑰規則降級 + Fix 1-4 防呆)
+│   ├── news_direction.py       # 由標題判定行動方與行動類型；無法判定時方向設 0 並標示人工判定
+│   ├── test_news_direction.py  # 新聞方向判定與規則評分測試 (npm run test:news)
 │   ├── count_new_candidates.py # 比對既有收件匣與歷次每日新聞分支，避免重複開立審查 PR
 │   ├── preview_news_impact.mjs # 以 TS 核心試算候選新聞合入前後美中分數 Diff 報告
 │   ├── engine_bridge.mjs       # 跨語言 JSON-Lines Stdio RPC 橋接器 (Unity/Godot/Python)

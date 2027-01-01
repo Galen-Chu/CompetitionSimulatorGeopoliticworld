@@ -3163,7 +3163,9 @@ function renderNewsInbox() {
   } else {
     listEl.innerHTML = cands.map((item, idx) => {
       const ev = item.event;
-      const rMeta = regimeMeta(ev.regime);
+      const rMeta = item.directionStatus === "undetermined"
+        ? { label: "方向待判定", style: "background:rgba(100,116,139,0.18);color:#64748b;border:1px solid rgba(100,116,139,0.4)" }
+        : regimeMeta(ev.regime);
       const already = newsInbox.injectedIds.has(ev.id);
       return `
         <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
