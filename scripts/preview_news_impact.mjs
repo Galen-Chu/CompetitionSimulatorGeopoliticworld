@@ -47,6 +47,7 @@ for (const item of payload.candidates ?? []) {
     scorerMode: item.scorerMode,
     requiresManualReview: item.requiresManualReview,
     reviewWarning: item.reviewWarning,
+    directionStatus: item.directionStatus ?? "determined",
     deltaAbsA: Number((singleSnap.totalAbsA - baseSnap.totalAbsA).toFixed(3)),
     deltaAbsB: Number((singleSnap.totalAbsB - baseSnap.totalAbsB).toFixed(3)),
     deltaSpread: Number(
@@ -96,7 +97,12 @@ if (process.argv.includes("--markdown")) {
   console.log("| ID | Date | Level | Regime | Cred | ΔUSA | ΔCHN | ΔSpread | Contagion | Review |");
   console.log("|---|---|---|---|---:|---:|---:|---:|---:|---|");
   for (const p of previews) {
-    const flag = p.requiresManualReview ? "⚠ Review" : "✓ Ready";
+    const flag =
+      p.directionStatus === "undetermined"
+        ? "✋ Set direction"
+        : p.requiresManualReview
+          ? "⚠ Review"
+          : "✓ Ready";
     console.log(
       `| \`${p.id}\` | ${p.date} | ${p.level} | \`${p.regime}\` | ${p.cred.toFixed(2)} | ${p.deltaAbsA >= 0 ? "+" : ""}${p.deltaAbsA.toFixed(2)} | ${p.deltaAbsB >= 0 ? "+" : ""}${p.deltaAbsB.toFixed(2)} | ${p.deltaSpread >= 0 ? "+" : ""}${p.deltaSpread.toFixed(2)} | ${p.contagionCount} | ${flag} |`
     );
