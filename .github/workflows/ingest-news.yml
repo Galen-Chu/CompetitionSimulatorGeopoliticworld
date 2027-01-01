@@ -67,28 +67,48 @@ jobs:
             echo "No qualifying L2+ new events today. Skipping PR."
             exit 0
           fi
+
+          # Skip events already on main or proposed on an earlier daily news branch.
+          mkdir -p /tmp/earlier_news
+          git show HEAD:data/news/latest_candidates.json > /tmp/earlier_news/main.json
+          # A shallow fetch fails when the pattern matches nothing, so list first.
+          EARLIER=$(git ls-remote origin 'refs/heads/chore/daily-news-*')
+          if [ -n "$EARLIER" ]; then
+            git fetch --quiet --depth=1 origin '+refs/heads/chore/daily-news-*:refs/remotes/origin/chore/daily-news-*'
+          fi
+          N=0
+          for REF in $(git for-each-ref --format='%(refname)' 'refs/remotes/origin/chore/daily-news-*'); do
+            N=$((N + 1))
+            git show "$REF:data/news/latest_candidates.json" > "/tmp/earlier_news/$N.json"
+          done
+          NEW=$(python3 scripts/count_new_candidates.py data/news/latest_candidates.json /tmp/earlier_news/*.json)
+          echo "new_count=$NEW" >> "$GITHUB_OUTPUT"
+          if [ "$NEW" -eq 0 ]; then
+            echo "All $COUNT candidate events were already proposed. Skipping PR."
+            exit 0
+          fi
           npm run build:web
           node scripts/preview_news_impact.mjs --markdown > /tmp/news_pr_body.md
           cat /tmp/news_pr_body.md
 
-      - name: Open human-in-the-loop Review PR if candidates changed
-        if: steps.check.outputs.candidate_count != '0'
+      - name: Open human-in-the-loop Review PR if there are new candidates
+        if: steps.check.outputs.candidate_count != '0' && steps.check.outputs.new_count != '0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet -- data/news/latest_candidates.json web/news/latest_candidates.json; then
-            echo "Candidate inbox unchanged from main. Skipping PR."
-            exit 0
-          fi
-          BRANCH="chore/daily-news-$(date -u +%Y%m%d)"
+          BRANCH="chore/daily-news-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add data/news/latest_candidates.json web/news/latest_candidates.json
           git commit -m "chore(news): daily US-China candidate events ($(date -u +%Y-%m-%d))"
           git push -u origin "$BRANCH"
-          gh pr create \
+          # Without a PR, remove the branch so its events are proposed again next run.
+          if ! gh pr create \
             --base main \
             --head "$BRANCH" \
             --title "chore(news): Daily US-China News Candidates ($(date -u +%Y-%m-%d))" \
-            --body-file /tmp/news_pr_body.md
+            --body-file /tmp/news_pr_body.md; then
+            git push origin --delete "$BRANCH"
+            exit 1
+          fi
