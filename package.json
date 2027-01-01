@@ -10,7 +10,7 @@
   "scripts": {
     "build:web": "node scripts/build_web.mjs",
     "check:web-sync": "node scripts/build_web.mjs --check",
-    "test": "node --test packages/core/test/engine.test.ts",
+    "test": "node --test packages/core/test/engine.test.ts packages/core/test/safe_html.test.mjs",
     "test:news": "python3 -m unittest discover -s scripts -p 'test_*.py'",
     "validate:scenarios": "python3 scripts/validate_scenarios.py",
     "calibrate:demo": "python3 scripts/calibrate_weights.py --demo",
