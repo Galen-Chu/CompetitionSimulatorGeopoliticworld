@@ -649,6 +649,7 @@ import {
   compareScenarios,
   injectEvent,
 } from "./core/index.js";
+import { cssColor, jsArg, markup, setMarkup } from "./safe_html.js";
 
 // ============================================================================
 // 1. EQUAL EARTH (2018) EQUAL-AREA SVG WORLD GEOMETRY (177 countries, 36 interactive)
@@ -739,8 +740,8 @@ function initMapDOM() {
   document.getElementById("map-bg-land").setAttribute("d", WORLD_GEO.bg);
   const gCountries = document.getElementById("map-countries");
   const gTension = document.getElementById("map-tension");
-  gCountries.innerHTML = "";
-  gTension.innerHTML = "";
+  setMarkup(gCountries, "");
+  setMarkup(gTension, "");
 
   for (const [iso, dStr] of Object.entries(WORLD_GEO.c)) {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -771,8 +772,8 @@ function renderAll() {
   const prevSnap = state.timelineIdx > 0 ? computeStateAt(state.era, state.timelineIdx - 1) : null;
 
   // Update Era Labels
-  document.getElementById("kpi-a-label").innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${era.sideA.color}"></span>${era.sideA.name} (${era.sideA.iso})`;
-  document.getElementById("kpi-b-label").innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${era.sideB.color}"></span>${era.sideB.name} (${era.sideB.iso})`;
+  setMarkup(document.getElementById("kpi-a-label"), markup`<span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${cssColor(era.sideA.color)}"></span>${era.sideA.name} (${era.sideA.iso})`);
+  setMarkup(document.getElementById("kpi-b-label"), markup`<span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${cssColor(era.sideB.color)}"></span>${era.sideB.name} (${era.sideB.iso})`);
   document.getElementById("proxy-pro-b-lbl").textContent = `親${era.sideB.short}`;
   document.getElementById("legend-b").textContent = `極親${era.sideB.short} (-100)`;
 
@@ -860,9 +861,9 @@ function renderMapOverlays(snap, showCP, showTension) {
   const gCP = document.getElementById("map-chokepoints");
   const gArcs = document.getElementById("map-arcs");
   const gPins = document.getElementById("map-pins");
-  gCP.innerHTML = "";
-  gArcs.innerHTML = "";
-  gPins.innerHTML = "";
+  setMarkup(gCP, "");
+  setMarkup(gArcs, "");
+  setMarkup(gPins, "");
 
   // Chokepoints & First Island Chain
   if (showCP) {
@@ -976,15 +977,15 @@ function renderTimeline(snap) {
   document.getElementById("tl-event-counter").textContent = `(${snap.idx + 1} / ${events.length})`;
 
   const pills = document.getElementById("timeline-pills");
-  pills.innerHTML = events.map((ev, i) => {
+  setMarkup(pills, events.map((ev, i) => {
     const active = i === snap.idx;
     const dotCol = ev.isAnchor ? "#10b981" : (ev.regime === "lose_lose" ? "#ef4444" : "#3b82f6");
-    return `<button onclick="onTimelineInput(${i})" class="px-2 py-1 rounded-md border text-xs whitespace-nowrap transition flex items-center gap-1.5 ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-medium' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
+    return markup`<button onclick="onTimelineInput(${i})" class="px-2 py-1 rounded-md border text-xs whitespace-nowrap transition flex items-center gap-1.5 ${active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-medium' : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">
       <span class="inline-block w-2 h-2 rounded-full" style="background:${active ? 'currentColor' : dotCol}"></span>
       <span class="font-mono">${ev.date.slice(0, 7)}</span>
-      ${ev.isAnchor ? '<span title="硬數據錨點">◆</span>' : ''}
+      ${ev.isAnchor ? markup`<span title="硬數據錨點">◆</span>` : ''}
     </button>`;
-  }).join("");
+  }));
 
   // Active Event Banner
   const rMeta = regimeMeta(snap.event.regime);
@@ -1000,7 +1001,7 @@ function renderRadar(snap) {
   const era = ERA_DATA[state.era];
   const svg = document.getElementById("radar-svg");
   const cx = 170, cy = 138, R = 92;
-  let html = "";
+  const parts = [];
 
   // Concentric hexagon grids (25, 50, 75, 88-damping, 100)
   for (const pct of [25, 50, 75, 100]) {
@@ -1009,7 +1010,7 @@ function renderRadar(snap) {
       const a = -Math.PI / 2 + (i * Math.PI * 2) / 6;
       return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
     }).join(" ");
-    html += `<polygon points="${pts}" fill="none" stroke="currentColor" stroke-opacity="${pct === 100 ? 0.25 : 0.12}" stroke-width="1" />`;
+    parts.push(markup`<polygon points="${pts}" fill="none" stroke="currentColor" stroke-opacity="${pct === 100 ? 0.25 : 0.12}" stroke-width="1" />`);
   }
 
   // Axis lines + 12px Labels
@@ -1017,11 +1018,11 @@ function renderRadar(snap) {
     const a = -Math.PI / 2 + (i * Math.PI * 2) / 6;
     const x2 = cx + R * Math.cos(a);
     const y2 = cy + R * Math.sin(a);
-    html += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-opacity="0.15" stroke-width="1" />`;
+    parts.push(markup`<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-opacity="0.15" stroke-width="1" />`);
     const lx = cx + (R + 22) * Math.cos(a);
     const ly = cy + (R + 18) * Math.sin(a) + 4;
     const anchor = Math.abs(Math.cos(a)) < 0.2 ? "middle" : (Math.cos(a) > 0 ? "start" : "end");
-    html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="12" fill="currentColor" fill-opacity="0.85">${d.short}</text>`;
+    parts.push(markup`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="12" fill="currentColor" fill-opacity="0.85">${d.short}</text>`);
   });
 
   // Polygons for Side A & Side B
@@ -1031,16 +1032,16 @@ function renderRadar(snap) {
     return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
   }).join(" ");
 
-  html += `<polygon points="${polyPts(snap.absA)}" fill="${era.sideA.color}" fill-opacity="0.22" stroke="${era.sideA.color}" stroke-width="2" />`;
-  html += `<polygon points="${polyPts(snap.absB)}" fill="${era.sideB.color}" fill-opacity="0.20" stroke="${era.sideB.color}" stroke-width="2" />`;
-  svg.innerHTML = html;
+  parts.push(markup`<polygon points="${polyPts(snap.absA)}" fill="${era.sideA.color}" fill-opacity="0.22" stroke="${era.sideA.color}" stroke-width="2" />`);
+  parts.push(markup`<polygon points="${polyPts(snap.absB)}" fill="${era.sideB.color}" fill-opacity="0.20" stroke="${era.sideB.color}" stroke-width="2" />`);
+  setMarkup(svg, parts);
 
   // Dimension Mini List
   const listEl = document.getElementById("dim-score-list");
-  listEl.innerHTML = DIMS.map(d => {
+  setMarkup(listEl, DIMS.map(d => {
     const a = snap.absA[d.id], b = snap.absB[d.id], diff = a - b;
-    const dampTag = (a > 88 || b > 88) ? `<span class="text-xs text-[var(--muted-foreground)]" title="已觸發 >88 飽和阻尼">·阻尼</span>` : "";
-    return `<div class="flex items-center justify-between px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
+    const dampTag = (a > 88 || b > 88) ? markup`<span class="text-xs text-[var(--muted-foreground)]" title="已觸發 >88 飽和阻尼">·阻尼</span>` : "";
+    return markup`<div class="flex items-center justify-between px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
       <span class="truncate pr-2">${d.short}${dampTag}</span>
       <span class="font-mono tabular-nums whitespace-nowrap">
         <span style="color:#3b82f6">${a.toFixed(1)}</span>
@@ -1049,7 +1050,7 @@ function renderRadar(snap) {
         <span class="ml-1.5 text-[var(--muted-foreground)]">(${diff >= 0 ? "+" : ""}${diff.toFixed(1)})</span>
       </span>
     </div>`;
-  }).join("");
+  }));
 }
 
 function renderTrajectory(snap) {
@@ -1061,7 +1062,7 @@ function renderTrajectory(snap) {
   const n = snaps.length;
   const xOf = (i) => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
 
-  let html = "";
+  const parts = [];
   if (state.trajMode === "index") {
     const vals = snaps.flatMap(s => [s.relIdxA, s.relIdxB]);
     const minV = Math.min(94, Math.floor(Math.min(...vals) - 2));
@@ -1070,42 +1071,42 @@ function renderTrajectory(snap) {
 
     // 100 baseline
     const y100 = yOf(100);
-    html += `<line x1="${padL}" y1="${y100.toFixed(1)}" x2="${W - padR}" y2="${y100.toFixed(1)}" stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="3 3" />`;
-    html += `<text x="${padL - 4}" y="${(y100 + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.65">100</text>`;
-    html += `<text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.55">${maxV}</text>`;
-    html += `<text x="${padL - 4}" y="${H - padB}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.55">${minV}</text>`;
+    parts.push(markup`<line x1="${padL}" y1="${y100.toFixed(1)}" x2="${W - padR}" y2="${y100.toFixed(1)}" stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="3 3" />`);
+    parts.push(markup`<text x="${padL - 4}" y="${(y100 + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.65">100</text>`);
+    parts.push(markup`<text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.55">${maxV}</text>`);
+    parts.push(markup`<text x="${padL - 4}" y="${H - padB}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.55">${minV}</text>`);
 
     const lineA = snaps.map((s, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(s.relIdxA).toFixed(1)}`).join(" ");
     const lineB = snaps.map((s, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(s.relIdxB).toFixed(1)}`).join(" ");
-    html += `<path d="${lineA}" fill="none" stroke="${era.sideA.color}" stroke-width="2.2" />`;
-    html += `<path d="${lineB}" fill="none" stroke="${era.sideB.color}" stroke-width="2.2" />`;
+    parts.push(markup`<path d="${lineA}" fill="none" stroke="${era.sideA.color}" stroke-width="2.2" />`);
+    parts.push(markup`<path d="${lineB}" fill="none" stroke="${era.sideB.color}" stroke-width="2.2" />`);
 
     // Active cursor
     const cx = xOf(snap.idx);
-    html += `<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />`;
-    html += `<circle cx="${cx.toFixed(1)}" cy="${yOf(snap.relIdxA).toFixed(1)}" r="4" fill="${era.sideA.color}" />`;
-    html += `<circle cx="${cx.toFixed(1)}" cy="${yOf(snap.relIdxB).toFixed(1)}" r="4" fill="${era.sideB.color}" />`;
+    parts.push(markup`<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />`);
+    parts.push(markup`<circle cx="${cx.toFixed(1)}" cy="${yOf(snap.relIdxA).toFixed(1)}" r="4" fill="${era.sideA.color}" />`);
+    parts.push(markup`<circle cx="${cx.toFixed(1)}" cy="${yOf(snap.relIdxB).toFixed(1)}" r="4" fill="${era.sideB.color}" />`);
   } else {
     const spreads = snaps.map(s => s.totalAbsA - s.totalAbsB);
     const minV = Math.min(-5, Math.floor(Math.min(...spreads) - 2));
     const maxV = Math.max(5, Math.ceil(Math.max(...spreads) + 2));
     const yOf = (v) => padT + ((maxV - v) / (maxV - minV)) * plotH;
     const y0 = yOf(0);
-    html += `<line x1="${padL}" y1="${y0.toFixed(1)}" x2="${W - padR}" y2="${y0.toFixed(1)}" stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="3 3" />`;
-    html += `<text x="${padL - 4}" y="${(y0 + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.65">0</text>`;
-    html += `<text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.55">+${maxV}</text>`;
+    parts.push(markup`<line x1="${padL}" y1="${y0.toFixed(1)}" x2="${W - padR}" y2="${y0.toFixed(1)}" stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="3 3" />`);
+    parts.push(markup`<text x="${padL - 4}" y="${(y0 + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.65">0</text>`);
+    parts.push(markup`<text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.55">+${maxV}</text>`);
 
     const lineS = spreads.map((v, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
-    html += `<path d="${lineS}" fill="none" stroke="#10b981" stroke-width="2.2" />`;
+    parts.push(markup`<path d="${lineS}" fill="none" stroke="#10b981" stroke-width="2.2" />`);
     const cx = xOf(snap.idx);
-    html += `<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />`;
-    html += `<circle cx="${cx.toFixed(1)}" cy="${yOf(spreads[snap.idx]).toFixed(1)}" r="4" fill="#10b981" />`;
+    parts.push(markup`<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />`);
+    parts.push(markup`<circle cx="${cx.toFixed(1)}" cy="${yOf(spreads[snap.idx]).toFixed(1)}" r="4" fill="#10b981" />`);
   }
 
   // Start/End Year labels
-  html += `<text x="${padL}" y="${H - 6}" text-anchor="start" font-size="12" fill="currentColor" fill-opacity="0.6">${era.events[0].date.slice(0, 4)}</text>`;
-  html += `<text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.6">${era.events[n - 1].date.slice(0, 4)}</text>`;
-  svg.innerHTML = html;
+  parts.push(markup`<text x="${padL}" y="${H - 6}" text-anchor="start" font-size="12" fill="currentColor" fill-opacity="0.6">${era.events[0].date.slice(0, 4)}</text>`);
+  parts.push(markup`<text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity="0.6">${era.events[n - 1].date.slice(0, 4)}</text>`);
+  setMarkup(svg, parts);
 }
 
 function renderEventDetail(snap) {
@@ -1117,23 +1118,23 @@ function renderEventDetail(snap) {
 
   const dimRows = br.dims.map(r => {
     const dObj = DIMS.find(d => d.id === r.dim);
-    return `<tr class="border-t border-[var(--border)]">
+    return markup`<tr class="border-t border-[var(--border)]">
       <td class="py-1.5 pr-1">${dObj ? dObj.short : r.dim} <span class="text-[var(--muted-foreground)] font-mono">(γ=${r.gamma.toFixed(2)})</span></td>
       <td class="py-1.5 text-right font-mono" style="color:${r.rawA >= 0 ? '#3b82f6' : '#ef4444'}">${r.rawA >= 0 ? '+' : ''}${r.rawA.toFixed(2)}${r.dampedA ? '*' : ''}</td>
       <td class="py-1.5 text-right font-mono" style="color:${r.rawB >= 0 ? '#3b82f6' : '#ef4444'}">${r.rawB >= 0 ? '+' : ''}${r.rawB.toFixed(2)}${r.dampedB ? '*' : ''}</td>
     </tr>`;
-  }).join("");
+  });
 
-  const proxyRows = br.proxyFeedback.length > 0 ? `
+  const proxyRows = br.proxyFeedback.length > 0 ? markup`
     <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)] space-y-1">
       <div class="font-semibold text-[var(--foreground)]">代理國單一通道回饋（防重複計分）</div>
       ${br.proxyFeedback.map(pf => {
         const fbStr = Object.entries(pf.fbDims).map(([k, v]) => `${k} ${v >= 0 ? '+' : ''}${v.toFixed(2)}`).join(" · ") || "輕微位移";
-        return `<div class="text-[var(--muted-foreground)]"><span class="text-[var(--foreground)] font-medium">${pf.name}</span>：安全 ${pf.dSec >= 0 ? '+' : ''}${pf.dSec} / 經貿 ${pf.dEco >= 0 ? '+' : ''}${pf.dEco} → <span class="font-mono">${fbStr}</span></div>`;
-      }).join("")}
+        return markup`<div class="text-[var(--muted-foreground)]"><span class="text-[var(--foreground)] font-medium">${pf.name}</span>：安全 ${pf.dSec >= 0 ? '+' : ''}${pf.dSec} / 經貿 ${pf.dEco >= 0 ? '+' : ''}${pf.dEco} → <span class="font-mono">${fbStr}</span></div>`;
+      })}
     </div>` : "";
 
-  document.getElementById("event-detail-card").innerHTML = `
+  setMarkup(document.getElementById("event-detail-card"), markup`
     <div class="space-y-2">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span class="font-mono text-[var(--muted-foreground)]">${ev.date} · ${cfg.label} (半衰期 ${cfg.hl} 天)</span>
@@ -1156,14 +1157,14 @@ function renderEventDetail(snap) {
       <tbody>${dimRows}</tbody>
     </table>
     ${proxyRows}
-    ${(snap.breakdown.contagionEvents && snap.breakdown.contagionEvents.length) ? `
+    ${(snap.breakdown.contagionEvents && snap.breakdown.contagionEvents.length) ? markup`
     <div class="pt-2 border-t border-[var(--border)] space-y-1">
       <div class="font-medium text-[var(--foreground)]">二階供應鏈／區域傳導（v2.0 網路外溢）：</div>
-      ${snap.breakdown.contagionEvents.map(ce => `
+      ${snap.breakdown.contagionEvents.map(ce => markup`
         <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-1 text-[11px]">
           <span class="font-medium">${ce.from} → ${ce.toName} <span class="text-[var(--muted-foreground)]">(${ce.label})</span></span>
           <span class="font-mono text-[var(--muted-foreground)]">安全 ${ce.dSec >= 0 ? '+' : ''}${ce.dSec.toFixed(1)} · 經貿 ${ce.dEco >= 0 ? '+' : ''}${ce.dEco.toFixed(1)}</span>
-        </div>`).join("")}
+        </div>`)}
     </div>` : ""}
 
     <!-- Multi-Perspective Anti-Bias Cards -->
@@ -1182,18 +1183,18 @@ function renderEventDetail(snap) {
       </div>
       <div class="text-[var(--muted-foreground)]">參考來源：${(ev.sources || []).join(" · ")}</div>
     </div>
-  `;
+  `);
 
   // Feed List
-  document.getElementById("event-feed-list").innerHTML = era.events.map((e, i) => `
+  setMarkup(document.getElementById("event-feed-list"), era.events.map((e, i) => markup`
     <button onclick="onTimelineInput(${i})" class="w-full text-left p-2 rounded-lg border transition ${i === snap.idx ? 'bg-[var(--accent)] border-[var(--primary)]' : 'bg-[var(--background)] border-[var(--border)] hover:bg-[var(--accent)]'}">
       <div class="flex items-center justify-between gap-2">
         <span class="font-mono text-[var(--muted-foreground)]">${e.date} · ${e.level}</span>
-        ${e.regime === "lose_lose" ? '<span style="color:#ef4444">⚠ 雙輸</span>' : (e.isAnchor ? '<span style="color:#10b981">◆ 硬數據錨點</span>' : '')}
+        ${e.regime === "lose_lose" ? markup`<span style="color:#ef4444">⚠ 雙輸</span>` : (e.isAnchor ? markup`<span style="color:#10b981">◆ 硬數據錨點</span>` : '')}
       </div>
       <div class="font-medium text-[var(--foreground)] mt-0.5 truncate">${e.title}</div>
     </button>
-  `).join("");
+  `));
 }
 
 function renderProxyInspector(snap) {
@@ -1203,14 +1204,13 @@ function renderProxyInspector(snap) {
   const proxyPills = Object.entries(snap.proxies)
     .filter(([, pr]) => !pr.core)
     .slice(0, 12)
-    .map(([code, pr]) => `<button onclick="selectCountry('${code}')" class="px-1.5 py-0.5 rounded border text-[11px] transition ${code === iso ? 'border-[var(--primary)] bg-[var(--accent)] font-semibold text-[var(--foreground)]' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--accent)]'}">${pr.name}</button>`)
-    .join("");
+    .map(([code, pr]) => markup`<button onclick="selectCountry(${jsArg(code)})" class="px-1.5 py-0.5 rounded border text-[11px] transition ${code === iso ? 'border-[var(--primary)] bg-[var(--accent)] font-semibold text-[var(--foreground)]' : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--accent)]'}">${pr.name}</button>`);
   const comp = 0.5 * (p.a_sec + p.a_eco);
   const tension = Math.abs(p.a_sec - p.a_eco);
 
   const axisBar = (label, val) => {
     const leftPct = 50 + (val / 2);
-    return `<div>
+    return markup`<div>
       <div class="flex justify-between mb-1">
         <span class="text-[var(--muted-foreground)]">${label}</span>
         <span class="font-mono font-semibold" style="color:${val >= 0 ? '#3b82f6' : '#ef4444'}">${val >= 0 ? '+' : ''}${Math.round(val)}</span>
@@ -1222,13 +1222,13 @@ function renderProxyInspector(snap) {
     </div>`;
   };
 
-  const levBadges = Object.entries(p.lev || {})
+  const levItems = Object.entries(p.lev || {})
     .filter(([, v]) => v >= 0.012)
-    .map(([k, v]) => `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono">${k}: ${(v * 100).toFixed(1)}%</span>`)
-    .join(" ") || `<span class="text-[var(--muted-foreground)]">主體大國（無代理槓桿）</span>`;
+    .map(([k, v]) => markup`<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono">${k}: ${(v * 100).toFixed(1)}%</span>`);
+  const levBadges = levItems.length ? levItems : markup`<span class="text-[var(--muted-foreground)]">主體大國（無代理槓桿）</span>`;
 
-  document.getElementById("proxy-inspector").innerHTML = `
-    ${proxyPills ? `<div class="flex flex-wrap gap-1 pb-2 mb-1 border-b border-[var(--border)]">${proxyPills}</div>` : ""}
+  setMarkup(document.getElementById("proxy-inspector"), markup`
+    ${proxyPills.length ? markup`<div class="flex flex-wrap gap-1 pb-2 mb-1 border-b border-[var(--border)]">${proxyPills}</div>` : ""}
     <div class="flex items-start justify-between gap-2">
       <div>
         <div class="text-sm font-semibold text-[var(--foreground)]">${p.name} <span class="font-mono text-xs text-[var(--muted-foreground)]">(${iso})</span></div>
@@ -1246,19 +1246,19 @@ function renderProxyInspector(snap) {
       <div class="text-[var(--muted-foreground)] mb-1">對大國本體的關鍵戰略槓桿：</div>
       <div class="flex flex-wrap gap-1">${levBadges}</div>
     </div>
-    ${p.recentShift ? `<div class="pt-1 border-t border-[var(--border)] text-[var(--muted-foreground)]">最近位移：受「${p.recentShift.title}」影響（安全 ${p.recentShift.dSec >= 0 ? '+' : ''}${p.recentShift.dSec}、經貿 ${p.recentShift.dEco >= 0 ? '+' : ''}${p.recentShift.dEco}）</div>` : ''}
-  `;
+    ${p.recentShift ? markup`<div class="pt-1 border-t border-[var(--border)] text-[var(--muted-foreground)]">最近位移：受「${p.recentShift.title}」影響（安全 ${p.recentShift.dSec >= 0 ? '+' : ''}${p.recentShift.dSec}、經貿 ${p.recentShift.dEco >= 0 ? '+' : ''}${p.recentShift.dEco}）</div>` : ''}
+  `);
 }
 
 function renderCalibration(era) {
   const cardEl = document.getElementById("calib-card");
   if (!era.calibration || !Array.isArray(era.calibration.items) || era.calibration.items.length === 0) {
-    cardEl.innerHTML = `<div class="text-[var(--muted-foreground)] py-2">目前劇本（${era.name}）未定義 <code>calibration</code> 後設校正區間；可在劇本 JSON 中補入 <code>calibration</code> 欄位啟用硬數據學習迴圈。</div>`;
+    setMarkup(cardEl, markup`<div class="text-[var(--muted-foreground)] py-2">目前劇本（${era.name}）未定義 <code>calibration</code> 後設校正區間；可在劇本 JSON 中補入 <code>calibration</code> 欄位啟用硬數據學習迴圈。</div>`);
     return;
   }
   const c = era.calibration;
   const res = runMetaCalibration(c, state.calibObsOverride !== null ? state.calibObsOverride : undefined);
-  const rows = res.updates.map(it => `
+  const rows = res.updates.map(it => markup`
     <div class="flex items-center justify-between py-1 border-t border-[var(--border)]">
       <div>
         <div class="font-medium text-[var(--foreground)]">${it.cat}</div>
@@ -1268,9 +1268,9 @@ function renderCalibration(era) {
         <div>${it.wOld.toFixed(2)} → <span class="font-semibold">${it.wNew.toFixed(3)}</span></div>
         <div style="color:${it.deltaPct >= 0 ? '#10b981' : '#ef4444'}">${it.deltaPct >= 0 ? '+' : ''}${it.deltaPct.toFixed(1)}%</div>
       </div>
-    </div>`).join("");
+    </div>`);
 
-  cardEl.innerHTML = `
+  setMarkup(cardEl, markup`
     <div class="flex items-center justify-between">
       <span class="font-semibold text-[var(--foreground)]">${res.targetLabel}</span>
       <span class="font-mono text-[var(--muted-foreground)]">${res.period}</span>
@@ -1297,7 +1297,7 @@ function renderCalibration(era) {
       <input type="range" min="${(res.b0 - 12).toFixed(1)}" max="${(res.b0 + 6).toFixed(1)}" step="0.2" value="${res.bObs.toFixed(1)}" class="w-full" oninput="onCalibSlider(this.value)" />
     </div>
     <div>${rows}</div>
-  `;
+  `);
 }
 
 function renderBacktestCard(era) {
@@ -1307,12 +1307,11 @@ function renderBacktestCard(era) {
   if (anchors.length === 0) {
     const shortcuts = ["cold_war_1947_1991", "us_jp_1980_1995"]
       .filter((id) => ERA_DATA[id])
-      .map((id) => `<button onclick="setEra('${id}');switchRightTab('calib')" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] transition">${ERA_DATA[id].name}</button>`)
-      .join(" ");
-    el.innerHTML = `
+      .map((id) => markup`<button onclick="setEra(${jsArg(id)});switchRightTab('calib')" class="px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)] transition">${ERA_DATA[id].name}</button>`);
+    setMarkup(el, markup`
       <div class="text-[var(--muted-foreground)]">目前劇本尚未掛載多期 <code>groundTruthAnchors</code> 歷史基準點。可切換以下具實測基準之劇本檢視閉環 RMSE 改善曲線：</div>
       <div class="flex flex-wrap gap-1.5 pt-1">${shortcuts}</div>
-    `;
+    `);
     return;
   }
 
@@ -1335,18 +1334,17 @@ function renderBacktestCard(era) {
   const calPath = linePath(diags.map((d) => d.calibratedPred));
 
   const xLabels = diags.map((d, i) =>
-    `<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5" font-family="monospace">${d.date.slice(0, 4)}</text>`
-  ).join("");
+    markup`<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="var(--muted-foreground)" font-size="8.5" font-family="monospace">${d.date.slice(0, 4)}</text>`
+  );
 
   const obsDots = diags.map((d, i) =>
-    `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.observedScore).toFixed(1)}" r="3" fill="#3b82f6"><title>${d.eventId} (${d.side}:${d.dim}) 實測 ${d.observedScore.toFixed(1)} | 靜態 ${d.baselinePred.toFixed(1)} | 閉環 ${d.calibratedPred.toFixed(1)}</title></circle>`
-  ).join("");
+    markup`<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(d.observedScore).toFixed(1)}" r="3" fill="#3b82f6"><title>${d.eventId} (${d.side}:${d.dim}) 實測 ${d.observedScore.toFixed(1)} | 靜態 ${d.baselinePred.toFixed(1)} | 閉環 ${d.calibratedPred.toFixed(1)}</title></circle>`
+  );
 
   const weightPills = Object.entries(bt.finalCategoryWeights)
-    .map(([cat, w]) => `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono">${cat}: <strong style="color:${w >= 1 ? '#10b981' : '#f59e0b'}">${w.toFixed(2)}x</strong></span>`)
-    .join("");
+    .map(([cat, w]) => markup`<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono">${cat}: <strong style="color:${w >= 1 ? '#10b981' : '#f59e0b'}">${w.toFixed(2)}x</strong></span>`);
 
-  el.innerHTML = `
+  setMarkup(el, markup`
     <div class="grid grid-cols-3 gap-1.5 text-center font-mono">
       <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
         <div class="text-[var(--muted-foreground)]">靜態 RMSE</div>
@@ -1377,8 +1375,8 @@ function renderBacktestCard(era) {
       <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-0.5 bg-emerald-500"></span>閉環校正</span>
       <span class="inline-flex items-center gap-1"><span class="inline-block w-3 border-t border-dashed border-[var(--muted-foreground)]"></span>靜態權重</span>
     </div>
-    ${weightPills ? `<div class="pt-1 border-t border-[var(--border)] flex flex-wrap gap-1">${weightPills}</div>` : ""}
-  `;
+    ${weightPills.length ? markup`<div class="pt-1 border-t border-[var(--border)] flex flex-wrap gap-1">${weightPills}</div>` : ""}
+  `);
 }
 
 function formatTriggerCondition(c) {
@@ -1398,7 +1396,7 @@ function renderTriggersCard(era, snap) {
   if (!el) return;
   const triggers = era.triggers || [];
   if (triggers.length === 0) {
-    el.innerHTML = `<div class="text-[var(--muted-foreground)]">目前劇本未設定動態門檻觸發器；可切換至「美日半導體貿易戰」或「Starlight Frontier (Mod)」觀察條件觸發與 AI 回合連動。</div>`;
+    setMarkup(el, markup`<div class="text-[var(--muted-foreground)]">目前劇本未設定動態門檻觸發器；可切換至「美日半導體貿易戰」或「Starlight Frontier (Mod)」觀察條件觸發與 AI 回合連動。</div>`);
     return;
   }
 
@@ -1408,15 +1406,15 @@ function renderTriggersCard(era, snap) {
       .map((e) => e.id)
   );
 
-  el.innerHTML = triggers.map((t) => {
+  setMarkup(el, triggers.map((t) => {
     const metNow = evaluateTriggerCondition(t.condition, snap);
     const alreadyFired = [...firedInEvents].some((eid) => eid.includes(t.id));
     const badge = alreadyFired
-      ? `<span class="px-1.5 py-0.5 rounded font-mono" style="background:rgba(16,185,129,0.16);color:#10b981">✓ 已觸發</span>`
+      ? markup`<span class="px-1.5 py-0.5 rounded font-mono" style="background:rgba(16,185,129,0.16);color:#10b981">✓ 已觸發</span>`
       : metNow
-      ? `<span class="px-1.5 py-0.5 rounded font-mono" style="background:rgba(245,158,11,0.18);color:#d97706">⚡ 條件達標（點 AI 回合即觸發）</span>`
-      : `<span class="px-1.5 py-0.5 rounded font-mono bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]">待命中</span>`;
-    return `
+      ? markup`<span class="px-1.5 py-0.5 rounded font-mono" style="background:rgba(245,158,11,0.18);color:#d97706">⚡ 條件達標（點 AI 回合即觸發）</span>`
+      : markup`<span class="px-1.5 py-0.5 rounded font-mono bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)]">待命中</span>`;
+    return markup`
       <div class="p-2 rounded bg-[var(--card)] border border-[var(--border)] space-y-1">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="font-medium text-[var(--foreground)]">${t.name}</span>
@@ -1426,7 +1424,7 @@ function renderTriggersCard(era, snap) {
         <div class="text-[11px] text-[var(--muted-foreground)]">連鎖事件：${t.eventTemplate.title}</div>
       </div>
     `;
-  }).join("");
+  }));
 }
 
 function loadBranchIntoPlayable(branchId) {
@@ -1471,20 +1469,20 @@ function renderMultipolarPanel(era, snap) {
       const last = b.timeline[b.timeline.length - 1];
       const lx = xAt(b.timeline.length - 1, b.timeline.length).toFixed(1);
       const ly = yAt(last.totalAbsA - last.totalAbsB).toFixed(1);
-      return `<path d="${d}" fill="none" stroke="${b.color}" stroke-width="2" />
+      return markup`<path d="${d}" fill="none" stroke="${b.color}" stroke-width="2" />
               <circle cx="${lx}" cy="${ly}" r="3.2" fill="${b.color}"><title>${b.name}: 淨差 ${(b.finalSpread >= 0 ? '+' : '') + b.finalSpread.toFixed(2)}</title></circle>`;
-    }).join("");
+    });
 
     const forkIdx = Math.max(0, era.events.findIndex((e) => e.id === tree.branches[0].forkFromEventId));
     const forkX = xAt(forkIdx, maxLen).toFixed(1);
 
-    const branchCards = tree.branches.map((b) => `
+    const branchCards = tree.branches.map((b) => markup`
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <span class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-            <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${b.color}"></span>${b.name}
+            <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${cssColor(b.color)}"></span>${b.name}
           </span>
-          <button onclick="loadBranchIntoPlayable('${b.branchId}')" class="px-2 py-0.5 rounded border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--accent)] whitespace-nowrap">載入續玩 →</button>
+          <button onclick="loadBranchIntoPlayable(${jsArg(b.branchId)})" class="px-2 py-0.5 rounded border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--accent)] whitespace-nowrap">載入續玩 →</button>
         </div>
         <div class="text-[11px] text-[var(--muted-foreground)]">${b.summary}</div>
         <div class="font-mono text-[11px] flex flex-wrap gap-3 text-[var(--muted-foreground)]">
@@ -1492,9 +1490,9 @@ function renderMultipolarPanel(era, snap) {
           <span>對沖國 <strong class="text-[var(--foreground)]">${b.finalHedgingCount}</strong></span>
           <span>相對動量 A:${b.finalSnapshot.relIdxA.toFixed(1)} / B:${b.finalSnapshot.relIdxB.toFixed(1)}</span>
         </div>
-      </div>`).join("");
+      </div>`);
 
-    branchHtml = `
+    branchHtml = markup`
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-semibold text-[var(--foreground)]">2026–2030 多分支情境推演樹</span>
@@ -1516,21 +1514,21 @@ function renderMultipolarPanel(era, snap) {
       <div class="space-y-2">${branchCards}</div>`;
   } else {
     const shortcut = ERA_DATA["us_cn_2022_2026"]
-      ? `<button onclick="setEra('us_cn_2022_2026');switchRightTab('multipolar')" class="mt-1.5 px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)]">切換至「中美博弈」檢視 2026–2030 三分支推演樹 →</button>`
+      ? markup`<button onclick="setEra('us_cn_2022_2026');switchRightTab('multipolar')" class="mt-1.5 px-2.5 py-1 rounded border border-[var(--border)] hover:bg-[var(--accent)] text-[var(--foreground)]">切換至「中美博弈」檢視 2026–2030 三分支推演樹 →</button>`
       : "";
-    branchHtml = `<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">
+    branchHtml = markup`<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">
       <div>目前劇本未定義 <code>branches</code> 未來推演分支。</div>${shortcut}
     </div>`;
   }
 
   // 2. Third-Pole Regional Blocs Section
   const blocHtml = blocs.length > 0
-    ? `<div class="space-y-2 pt-2 border-t border-[var(--border)]">
+    ? markup`<div class="space-y-2 pt-2 border-t border-[var(--border)]">
         <div class="font-semibold text-[var(--foreground)]">第三勢力區域板塊自主度（Third-Pole Blocs）</div>
-        ${blocs.map((b) => `
+        ${blocs.map((b) => markup`
           <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-medium text-[var(--foreground)] flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${b.color}"></span>${b.name}</span>
+              <span class="font-medium text-[var(--foreground)] flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${cssColor(b.color)}"></span>${b.name}</span>
               <span class="px-1.5 py-0.5 rounded font-mono text-[10px] bg-[var(--card)] border border-[var(--border)]">${b.stance}</span>
             </div>
             <div class="flex items-center justify-between font-mono text-[11px] text-[var(--muted-foreground)]">
@@ -1538,39 +1536,39 @@ function renderMultipolarPanel(era, snap) {
               <span>安全 ${b.avgSec >= 0 ? '+' : ''}${b.avgSec.toFixed(0)} · 經貿 ${b.avgEco >= 0 ? '+' : ''}${b.avgEco.toFixed(0)} · 張力 ${b.avgHedgingTension.toFixed(0)}</span>
             </div>
             <div class="h-1.5 rounded-full bg-[var(--card)] overflow-hidden border border-[var(--border)]">
-              <div class="h-full rounded-full" style="width:${b.autonomyIndex}%;background:${b.color}"></div>
+              <div class="h-full rounded-full" style="width:${b.autonomyIndex}%;background:${cssColor(b.color)}"></div>
             </div>
-          </div>`).join("")}
+          </div>`)}
       </div>`
     : "";
 
   // 3. Second-Order Contagion Corridors Section
   const linksHtml = links.length > 0
-    ? `<div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+    ? markup`<div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
         <div class="font-semibold text-[var(--foreground)]">二階供應鏈與地緣傳導走廊（${links.length} 條）</div>
         <div class="space-y-1">
-          ${links.map((lk) => `
+          ${links.map((lk) => markup`
             <div class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2 text-[11px]">
               <span><strong class="font-mono">${lk.from} → ${lk.to}</strong> · ${lk.label}</span>
               <span class="font-mono text-[var(--muted-foreground)]">${Math.round(lk.weight * 100)}%</span>
-            </div>`).join("")}
+            </div>`)}
         </div>
       </div>`
     : "";
 
-  el.innerHTML = branchHtml + blocHtml + linksHtml;
+  setMarkup(el, [branchHtml, blocHtml, linksHtml]);
 }
 
 function renderWeightSliders() {
-  document.getElementById("weight-sliders").innerHTML = DIMS.map(d => `
+  setMarkup(document.getElementById("weight-sliders"), [DIMS.map(d => markup`
     <div class="space-y-0.5">
       <div class="flex justify-between">
         <span class="text-[var(--muted-foreground)]">${d.short}</span>
         <span id="w-val-${d.id}" class="font-mono">${state.weights[d.id].toFixed(1)}x</span>
       </div>
-      <input type="range" min="0.5" max="2.0" step="0.1" value="${state.weights[d.id]}" class="w-full" oninput="onWeightChange('${d.id}', this.value)" />
+      <input type="range" min="0.5" max="2.0" step="0.1" value="${state.weights[d.id]}" class="w-full" oninput="onWeightChange(${jsArg(d.id)}, this.value)" />
     </div>
-  `).join("") + `<button onclick="resetWeights()" class="mt-1 text-[var(--link)] hover:underline">重設為等權重 (1.0x)</button>`;
+  `), markup`<button onclick="resetWeights()" class="mt-1 text-[var(--link)] hover:underline">重設為等權重 (1.0x)</button>`]);
 }
 
 // ============================================================================
@@ -1579,11 +1577,11 @@ function renderWeightSliders() {
 function renderScenarioSwitcher() {
   const box = document.getElementById("scenario-switcher");
   if (!box) return;
-  box.innerHTML = SCENARIO_ORDER.map((id) => {
+  setMarkup(box, SCENARIO_ORDER.map((id) => {
     const sc = ERA_DATA[id];
     const shortName = sc.name.length > 26 ? sc.name.slice(0, 24) + "…" : sc.name;
-    return `<button class="seg-btn text-xs font-medium px-2.5 py-1.5 rounded-md border border-transparent transition" data-active="${state.era === id}" onclick="setEra('${id}')" title="${sc.name}">${shortName}</button>`;
-  }).join("");
+    return markup`<button class="seg-btn text-xs font-medium px-2.5 py-1.5 rounded-md border border-transparent transition" data-active="${state.era === id}" onclick="setEra(${jsArg(id)})" title="${sc.name}">${shortName}</button>`;
+  }));
 }
 
 function syncSimulatorCountryOptions() {
@@ -1591,9 +1589,8 @@ function syncSimulatorCountryOptions() {
   const era = ERA_DATA[state.era];
   if (!sel || !era) return;
   const entries = Object.entries(era.proxies);
-  sel.innerHTML = entries
-    .map(([iso, p]) => `<option value="${iso}" ${iso === era.defaultCountry ? "selected" : ""}>${p.name} (${iso})</option>`)
-    .join("");
+  setMarkup(sel, entries
+    .map(([iso, p]) => markup`<option value="${iso}" ${iso === era.defaultCountry ? "selected" : ""}>${p.name} (${iso})</option>`));
 }
 
 function setEra(eraKey) {
@@ -1657,7 +1654,7 @@ function renderColdWarComparison() {
   const cwKey = "cold_war_1947_1991";
   const modKey = state.era !== cwKey ? state.era : (ERA_DATA["us_cn_2022_2026"] ? "us_cn_2022_2026" : SCENARIO_ORDER[0]);
   if (!ERA_DATA[modKey] || !ERA_DATA[cwKey]) {
-    el.innerHTML = `<div class="text-[var(--muted-foreground)]">需同時載入對照劇本與冷戰基準劇本。</div>`;
+    setMarkup(el, markup`<div class="text-[var(--muted-foreground)]">需同時載入對照劇本與冷戰基準劇本。</div>`);
     return;
   }
   const modEra = ERA_DATA[modKey];
@@ -1687,7 +1684,7 @@ function renderColdWarComparison() {
     const gCw = sCw.absA[d.id] - sCw.absB[d.id];
     const barW = (g) => Math.min(48, Math.abs(g) * 1.45);
     const barLeft = (g) => g >= 0 ? 50 : 50 - barW(g);
-    return `<div class="space-y-1">
+    return markup`<div class="space-y-1">
       <div class="flex justify-between items-center">
         <span class="font-medium text-[var(--foreground)]">${d.short}</span>
         <span class="font-mono text-[var(--muted-foreground)]">
@@ -1706,7 +1703,7 @@ function renderColdWarComparison() {
         </div>
       </div>
     </div>`;
-  }).join("");
+  });
 
   const mirrors = [
     { axis: "科技封鎖", cw: "CoCom 禁運＋SDI 星戰 (蘇民用微電子斷鏈)", mod: "美荷日晶片管制 (中具開源 AI 反哺追趕)" },
@@ -1716,7 +1713,7 @@ function renderColdWarComparison() {
     { axis: "能源與認知", cw: "油價斷血＋車諾比失信＋單向廣播外宣", mod: "AI 電力瓶頸＋短影音演算法跨國認知滲透" }
   ];
 
-  el.innerHTML = `
+  setMarkup(el, markup`
     <!-- Cold War Stage Picker -->
     <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
       <div class="flex items-center justify-between gap-2">
@@ -1724,7 +1721,7 @@ function renderColdWarComparison() {
         <button onclick="jumpToColdWarStage(${cwIdx})" class="text-[var(--link)] hover:underline whitespace-nowrap">切至冷戰地圖檢視 →</button>
       </div>
       <div class="flex flex-wrap gap-1">
-        ${cwBenchmarks.map(b => `<button onclick="setCwCompareStage(${b.idx})" class="seg-btn px-2 py-0.5 rounded border border-[var(--border)] transition" data-active="${cwIdx === b.idx}">${b.label}</button>`).join("")}
+        ${cwBenchmarks.map(b => markup`<button onclick="setCwCompareStage(${b.idx})" class="seg-btn px-2 py-0.5 rounded border border-[var(--border)] transition" data-active="${cwIdx === b.idx}">${b.label}</button>`)}
       </div>
       <div class="text-[var(--muted-foreground)]">
         目前對照：<span class="text-[var(--foreground)] font-medium">${modEra.sideA.short}-${modEra.sideB.short} (${sMod.event.date.slice(0,7)})</span> vs <span class="text-[var(--foreground)] font-medium">美蘇 (${sCw.event.date.slice(0,4)} · ${sCw.event.stage || '冷戰'})</span>
@@ -1762,11 +1759,11 @@ function renderColdWarComparison() {
     <!-- 5-Battlefield Structural Mirroring -->
     <div class="space-y-1.5">
       <div class="font-semibold text-[var(--foreground)]">五大戰場「同構 vs 異質」鏡像表</div>
-      ${mirrors.map(m => `<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-0.5">
+      ${mirrors.map(m => markup`<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-0.5">
         <div class="font-semibold text-[var(--foreground)]">${m.axis}</div>
         <div class="text-[var(--muted-foreground)]">• 冷戰 1.0：${m.cw}</div>
         <div class="text-[var(--muted-foreground)]">• 中美 2.0：${m.mod}</div>
-      </div>`).join("")}
+      </div>`)}
     </div>
 
     <!-- Historical Open Data Sources -->
@@ -1777,7 +1774,7 @@ function renderColdWarComparison() {
       <div>• 陣營光譜：<span class="font-mono text-[var(--foreground)]">UNGA Voeten Voting (1946–今)</span></div>
       <div>• 太空與能源：<span class="font-mono text-[var(--foreground)]">McDowell Space Catalog / EI (BP)</span></div>
     </div>
-  `;
+  `);
 }
 
 function onTimelineInput(val) {
@@ -1849,10 +1846,10 @@ function showTooltip(e, iso) {
   const tension = Math.abs(p.a_sec - p.a_eco);
   const tt = document.getElementById("map-tooltip");
   document.getElementById("tt-title").textContent = `${p.name} (${iso}) · ${p.region}`;
-  document.getElementById("tt-body").innerHTML = p.core
-    ? `<div>核心大國主體（點擊檢視狀態）</div>`
-    : `<div>安全軸：<span class="font-mono font-semibold">${p.a_sec >= 0 ? '+' : ''}${Math.round(p.a_sec)}</span> ｜ 經貿軸：<span class="font-mono font-semibold">${p.a_eco >= 0 ? '+' : ''}${Math.round(p.a_eco)}</span></div>
-       <div>綜合親向：<span class="font-mono">${comp >= 0 ? '+' : ''}${comp.toFixed(0)}</span>${tension >= 55 ? ` · <span style="color:#d97706">高對沖張力 (${Math.round(tension)})</span>` : ''}</div>`;
+  setMarkup(document.getElementById("tt-body"), p.core
+    ? markup`<div>核心大國主體（點擊檢視狀態）</div>`
+    : markup`<div>安全軸：<span class="font-mono font-semibold">${p.a_sec >= 0 ? '+' : ''}${Math.round(p.a_sec)}</span> ｜ 經貿軸：<span class="font-mono font-semibold">${p.a_eco >= 0 ? '+' : ''}${Math.round(p.a_eco)}</span></div>
+       <div>綜合親向：<span class="font-mono">${comp >= 0 ? '+' : ''}${comp.toFixed(0)}</span>${tension >= 55 ? markup` · <span style="color:#d97706">高對沖張力 (${Math.round(tension)})</span>` : ''}</div>`);
   tt.style.left = `${Math.min(window.innerWidth - 255, e.clientX + 14)}px`;
   tt.style.top = `${Math.max(10, e.clientY - 24)}px`;
   tt.classList.remove("hidden");
@@ -2904,9 +2901,8 @@ function syncPlayableProxyDropdown() {
   const era = ERA_DATA[state.era];
   if (!sel || !era) return;
   const nonCore = Object.entries(era.proxies).filter(([, pr]) => !pr.core);
-  sel.innerHTML = nonCore
-    .map(([iso, pr]) => `<option value="${iso}" ${iso === state.selectedCountry ? "selected" : ""}>${pr.name} (${iso})</option>`)
-    .join("");
+  setMarkup(sel, nonCore
+    .map(([iso, pr]) => markup`<option value="${iso}" ${iso === state.selectedCountry ? "selected" : ""}>${pr.name} (${iso})</option>`));
 }
 
 function resetPlayableGame() {
@@ -3083,22 +3079,22 @@ function renderPlayableDeck() {
     banner.classList.remove("hidden");
     banner.style.borderColor = outcome.winner === "A" ? "#3b82f6" : (outcome.winner === "B" ? "#ef4444" : "#f59e0b");
     banner.style.background = "var(--background)";
-    banner.innerHTML = `
+    setMarkup(banner, markup`
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span class="font-semibold text-sm text-[var(--foreground)]">🏆 ${outcome.title}</span>
         <span class="font-mono text-[var(--muted-foreground)]">結局代碼：${outcome.endingId} · 淨差 ${outcome.metrics.spread >= 0 ? '+' : ''}${outcome.metrics.spread.toFixed(1)}</span>
       </div>
       <div class="text-[var(--muted-foreground)]">${outcome.summary}</div>
-    `;
+    `);
   } else {
     banner.classList.add("hidden");
   }
 
-  document.getElementById("gm-cards-grid").innerHTML = ACTION_CARDS.map((c) => {
+  setMarkup(document.getElementById("gm-cards-grid"), ACTION_CARDS.map((c) => {
     const disabled = outcome.isOver || remAp < c.apCost;
     const regColor = c.regime === "lose_lose" ? "#ef4444" : (c.regime === "win_win" ? "#10b981" : "#3b82f6");
-    return `
-      <button onclick="queueActionCard('${c.id}')" ${disabled ? "disabled" : ""} class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] transition space-y-1 ${disabled ? 'opacity-45 cursor-not-allowed' : 'hover:border-[var(--primary)] hover:bg-[var(--accent)]'}">
+    return markup`
+      <button onclick="queueActionCard(${jsArg(c.id)})" ${disabled ? "disabled" : ""} class="text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] transition space-y-1 ${disabled ? 'opacity-45 cursor-not-allowed' : 'hover:border-[var(--primary)] hover:bg-[var(--accent)]'}">
         <div class="flex items-center justify-between gap-1">
           <span class="font-semibold text-[var(--foreground)]">${c.name}</span>
           <span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold" style="background:rgba(59,130,246,0.14);color:#3b82f6">${c.apCost} AP</span>
@@ -3107,17 +3103,17 @@ function renderPlayableDeck() {
         <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">${c.description}</div>
       </button>
     `;
-  }).join("");
+  }));
 
   const queueEl = document.getElementById("gm-queue-bar");
   if (gameMode.queuedCards.length === 0) {
-    queueEl.innerHTML = `<span>本回合待執行指令：尚未選擇（淨差勝門檻 ±15.0 · 韌性崩潰線 &lt;52.0 · 同盟圍堵線 78%）</span>`;
+    setMarkup(queueEl, markup`<span>本回合待執行指令：尚未選擇（淨差勝門檻 ±15.0 · 韌性崩潰線 &lt;52.0 · 同盟圍堵線 78%）</span>`);
   } else {
-    queueEl.innerHTML = `<span>本回合已排程：</span>` + gameMode.queuedCards.map((q, idx) => {
+    setMarkup(queueEl, [markup`<span>本回合已排程：</span>`, ...gameMode.queuedCards.map((q, idx) => {
       const c = ACTION_CARDS.find((x) => x.id === q.cardId);
       const tLabel = q.targetProxyIso ? ` → ${q.targetProxyIso}` : "";
-      return `<button onclick="removeQueuedCard(${idx})" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--primary)] text-[var(--foreground)] font-medium hover:opacity-80">${c.name}${tLabel} (${c.apCost} AP) ✕</button>`;
-    }).join("");
+      return markup`<button onclick="removeQueuedCard(${idx})" class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--primary)] text-[var(--foreground)] font-medium hover:opacity-80">${c.name}${tLabel} (${c.apCost} AP) ✕</button>`;
+    })]);
   }
 
   // Keep target proxy synced with map clicks if user selected a non-core country
@@ -3150,7 +3146,7 @@ function renderNewsInbox() {
   if (!newsInbox.payload) {
     if (countEl) countEl.textContent = "0";
     if (metaEl) metaEl.textContent = "尚未載入候選情報";
-    if (listEl) listEl.innerHTML = `<div class="text-[var(--muted-foreground)]">尚未找到 <code>web/news/latest_candidates.json</code>（執行每日排程或 <code>npm run news:demo</code> 即可產生）。</div>`;
+    if (listEl) setMarkup(listEl, markup`<div class="text-[var(--muted-foreground)]">尚未找到 <code>web/news/latest_candidates.json</code>（執行每日排程或 <code>npm run news:demo</code> 即可產生）。</div>`);
     return;
   }
   const p = newsInbox.payload;
@@ -3159,15 +3155,15 @@ function renderNewsInbox() {
   if (metaEl) metaEl.textContent = `評分引擎：${p.scorerEngine} · 來源模式：${p.sourceMode} · L2+ 候選 ${cands.length} 筆`;
 
   if (cands.length === 0) {
-    listEl.innerHTML = `<div class="text-[var(--muted-foreground)]">今日無達 L2+ 門檻之中美新事件（已過濾低訊號 L1 雜訊）。</div>`;
+    setMarkup(listEl, markup`<div class="text-[var(--muted-foreground)]">今日無達 L2+ 門檻之中美新事件（已過濾低訊號 L1 雜訊）。</div>`);
   } else {
-    listEl.innerHTML = cands.map((item, idx) => {
+    setMarkup(listEl, cands.map((item, idx) => {
       const ev = item.event;
       const rMeta = item.directionStatus === "undetermined"
         ? { label: "方向待判定", style: "background:rgba(100,116,139,0.18);color:#64748b;border:1px solid rgba(100,116,139,0.4)" }
         : regimeMeta(ev.regime);
       const already = newsInbox.injectedIds.has(ev.id);
-      return `
+      return markup`
         <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="font-mono text-[var(--muted-foreground)]">${ev.date} · ${ev.level} · 可信度 ${ev.cred.toFixed(2)} (${item.sourceCount} 源)</span>
@@ -3175,7 +3171,7 @@ function renderNewsInbox() {
           </div>
           <div class="font-semibold text-[var(--foreground)]">${ev.title}</div>
           <div class="text-[11px] text-[var(--muted-foreground)]">${ev.perspectives.n}</div>
-          ${item.reviewWarning ? `<div class="text-[11px]" style="color:#d97706">⚠ ${item.reviewWarning}</div>` : ""}
+          ${item.reviewWarning ? markup`<div class="text-[11px]" style="color:#d97706">⚠ ${item.reviewWarning}</div>` : ""}
           <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border)]">
             <span class="font-mono text-[10px] text-[var(--muted-foreground)]">來源：${(ev.sources || []).join(" · ")}</span>
             <button onclick="injectCandidateNews(${idx})" ${already ? "disabled" : ""} class="px-2.5 py-1 rounded font-medium transition ${already ? 'border border-[var(--border)] text-[var(--muted-foreground)] opacity-60' : 'bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90'}">
@@ -3184,7 +3180,7 @@ function renderNewsInbox() {
           </div>
         </div>
       `;
-    }).join("");
+    }));
   }
 
   const l1Count = (p.l1Digest || []).length;
@@ -3290,8 +3286,7 @@ async function boot() {
     loadNewsInbox();
   } catch (err) {
     console.error("Scenario manifest load failed:", err);
-    document.getElementById("scenario-switcher").innerHTML =
-      `<span class="text-xs text-red-500 px-2 py-1">無法透過 fetch 載入劇本（若為本機開啟，請執行 python3 -m http.server 8080 --directory web，或直接點擊「匯入劇本 JSON」）</span>`;
+    setMarkup(document.getElementById("scenario-switcher"), markup`<span class="text-xs text-red-500 px-2 py-1">無法透過 fetch 載入劇本（若為本機開啟，請執行 python3 -m http.server 8080 --directory web，或直接點擊「匯入劇本 JSON」）</span>`);
     showToast("請透過本機 HTTP 伺服器或 GitHub Pages 開啟，或直接拖曳 JSON 劇本檔載入。", true);
   }
 }
