@@ -38,10 +38,10 @@ USER_AGENT = "CompetitionSimulatorGeopoliticworld/2.1 (+https://github.com/Galen
 
 # Curated multi-perspective keyless RSS feeds
 RSS_FEEDS: list[dict[str, str]] = [
-    {"id": "reuters_world", "name": "Reuters / Google News World", "stance": "western", "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml"},
+    {"id": "bbc_asia", "name": "BBC News Asia", "stance": "western", "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml"},
     {"id": "spacenews", "name": "SpaceNews", "stance": "global_tech", "url": "https://spacenews.com/feed/"},
     {"id": "scmp_china", "name": "SCMP China", "stance": "asia_pacific", "url": "https://www.scmp.com/rss/4/feed"},
-    {"id": "nikkei_asia", "name": "Focus Taiwan / CNA", "stance": "asia_pacific", "url": "https://focustaiwan.tw/rss/politics.xml"},
+    {"id": "focus_taiwan", "name": "Focus Taiwan / CNA", "stance": "asia_pacific", "url": "https://focustaiwan.tw/rss/politics.xml"},
 ]
 
 GDELT_QUERY = (
