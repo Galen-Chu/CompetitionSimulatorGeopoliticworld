@@ -281,7 +281,7 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
 
     const act1 = buildActionFromCard("tech_breakthrough", "A", session.getScenario(), 1);
     const act2 = buildActionFromCard("proxy_courtship", "A", session.getScenario(), 1, "JUP");
-    assert.equal(act2.proxyShifts, undefined);
+    assert.ok(!("proxyShifts" in act2));
     assert.equal(act2.targetProxyIso, "JUP");
 
     session.stepTurn([act1, act2]);
