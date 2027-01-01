@@ -1,112 +1,145 @@
 {
-  "generatedAt": "2026-12-31T13:16:28.700509+00:00",
-  "sourceMode": "offline-fixture",
+  "generatedAt": "2027-01-01T09:21:58.083188+00:00",
+  "sourceMode": "live",
   "scorerEngine": "heuristic",
   "targetScenarioId": "us_cn_2022_2026",
-  "candidateCount": 2,
-  "l1DigestCount": 1,
+  "candidateCount": 3,
+  "l1DigestCount": 0,
   "candidates": [
     {
-      "clusterId": "CL_8460B88C",
+      "clusterId": "CL_E5973A18",
       "scorerMode": "heuristic",
-      "sourceCount": 3,
+      "sourceCount": 1,
       "stanceCoverage": [
-        "asia_pacific",
-        "global_tech",
-        "western"
+        "asia_pacific"
       ],
       "requiresManualReview": true,
       "reviewWarning": "由零金鑰規則引擎自動產出草稿，建議合併前快速核對三視角敘述",
       "articleUrls": [
-        "https://example.org/reuters-photonics-controls",
-        "https://example.org/scmp-optical-packaging",
-        "https://example.org/ieee-photonics-compliance"
+        "https://www.scmp.com/news/us/economy-trade-business/article/3380000/trump-signs-two-key-bills-targeting-china-beijing-condemns-move"
       ],
       "event": {
-        "id": "NEWS_CL_8460B88C",
-        "date": "2026-03-20",
-        "title": "[自動擷取] US tightens silicon photonics and advanced AI packaging export controls on China",
-        "level": "L3",
+        "id": "NEWS_CL_E5973A18",
+        "date": "2026-12-31",
+        "title": "[自動擷取] Trump signs car ban, Nasa space bill targeting China, as Beijing condemns move",
+        "level": "L2",
         "category": "export_control_sanction",
         "regime": "lose_lose",
-        "mag": 1.25,
-        "cred": 0.9,
-        "origin": "TWN",
+        "mag": 1.1,
+        "cred": 0.55,
+        "origin": "USA",
         "arcs": [
-          "USA",
-          "CHN",
-          "NLD"
+          "CHN"
         ],
         "impacts": [
           {
-            "dim": "D1",
-            "gamma": 0.6,
-            "dirA": 1,
-            "sigA": 0.7,
-            "dirB": -1,
-            "sigB": 0.9
-          },
-          {
             "dim": "D2",
-            "gamma": 0.4,
+            "gamma": 0.75,
             "dirA": -1,
-            "sigA": 0.35,
+            "sigA": 0.5,
             "dirB": -1,
             "sigB": 0.8
-          }
-        ],
-        "proxyShifts": [
-          {
-            "iso": "TWN",
-            "dSec": 4.0,
-            "dEco": 6.0
           },
           {
-            "iso": "NLD",
-            "dSec": 4.0,
-            "dEco": 6.0
+            "dim": "D6",
+            "gamma": 0.25,
+            "dirA": -1,
+            "sigA": 0.3,
+            "dirB": -1,
+            "sigB": 0.45
           }
         ],
+        "proxyShifts": [],
         "perspectives": {
-          "a": "美方視角：針對「US tightens silicon photonics and advanced AI packaging export controls on China」強調安全護欄、盟友協作與關鍵技術優勢。",
-          "b": "中方視角：針對「US tightens silicon photonics and advanced AI packaging export controls on China」強調自主替代、供應鏈韌性與對等反制。",
-          "n": "客觀拆解：綜合 3 家媒體（IEEE Spectrum, Reuters, SCMP）交叉比對，判定為 L3／lose_lose（可信度 0.90）。"
+          "a": "美方視角：針對「Trump signs car ban, Nasa space bill targeting China, as Beijing condemns move」強調安全護欄、盟友協作與關鍵技術優勢。",
+          "b": "中方視角：針對「Trump signs car ban, Nasa space bill targeting China, as Beijing condemns move」強調自主替代、供應鏈韌性與對等反制。",
+          "n": "客觀拆解：綜合 1 家媒體（SCMP China）交叉比對，判定為 L2／lose_lose（可信度 0.55）。"
         },
         "sources": [
-          "IEEE Spectrum",
-          "Reuters",
-          "SCMP"
+          "SCMP China"
         ]
       }
     },
     {
-      "clusterId": "CL_018FA0FB",
+      "clusterId": "CL_E1F42D70",
       "scorerMode": "heuristic",
-      "sourceCount": 2,
+      "sourceCount": 1,
       "stanceCoverage": [
-        "asia_pacific",
-        "western"
+        "asia_pacific"
       ],
       "requiresManualReview": true,
       "reviewWarning": "由零金鑰規則引擎自動產出草稿，建議合併前快速核對三視角敘述",
       "articleUrls": [
-        "https://example.org/ap-phl-drone-patrols",
-        "https://example.org/cna-scs-drones"
+        "https://www.scmp.com/news/china/military/article/3379969/trumps-repeated-taiwan-assertions-stoke-islands-concerns-over-us-defence-analysts"
       ],
       "event": {
-        "id": "NEWS_CL_018FA0FB",
-        "date": "2026-03-21",
-        "title": "[自動擷取] Philippines and US expand joint maritime drone surveillance patrols in South China Sea",
+        "id": "NEWS_CL_E1F42D70",
+        "date": "2026-12-31",
+        "title": "[自動擷取] Trump’s repeated Taiwan assertions stoke island’s concerns over US defence: analysts",
+        "level": "L2",
+        "category": "frontier_tech",
+        "regime": "win_win",
+        "mag": 1.1,
+        "cred": 0.55,
+        "origin": "TWN",
+        "arcs": [
+          "USA",
+          "CHN"
+        ],
+        "impacts": [
+          {
+            "dim": "D1",
+            "gamma": 0.7,
+            "dirA": 1,
+            "sigA": 0.75,
+            "dirB": 1,
+            "sigB": 0.65
+          },
+          {
+            "dim": "D2",
+            "gamma": 0.3,
+            "dirA": 1,
+            "sigA": 0.5,
+            "dirB": 1,
+            "sigB": 0.5
+          }
+        ],
+        "proxyShifts": [],
+        "perspectives": {
+          "a": "美方視角：針對「Trump’s repeated Taiwan assertions stoke island’s concerns over US defence: analysts」強調安全護欄、盟友協作與關鍵技術優勢。",
+          "b": "中方視角：針對「Trump’s repeated Taiwan assertions stoke island’s concerns over US defence: analysts」強調自主替代、供應鏈韌性與對等反制。",
+          "n": "客觀拆解：綜合 1 家媒體（SCMP China）交叉比對，判定為 L2／win_win（可信度 0.55）。"
+        },
+        "sources": [
+          "SCMP China"
+        ]
+      }
+    },
+    {
+      "clusterId": "CL_08173BE4",
+      "scorerMode": "heuristic",
+      "sourceCount": 1,
+      "stanceCoverage": [
+        "asia_pacific"
+      ],
+      "requiresManualReview": true,
+      "reviewWarning": "由零金鑰規則引擎自動產出草稿，建議合併前快速核對三視角敘述",
+      "articleUrls": [
+        "https://www.scmp.com/news/china/military/article/3379880/pla-showcases-missile-bristled-amphibious-tank-killer-taiwan-landing-force-video"
+      ],
+      "event": {
+        "id": "NEWS_CL_08173BE4",
+        "date": "2026-12-31",
+        "title": "[自動擷取] PLA showcases missile-bristled amphibious ‘tank killer’ in Taiwan landing force video",
         "level": "L2",
         "category": "military_proxy",
         "regime": "zero_sum",
         "mag": 1.1,
-        "cred": 0.8,
+        "cred": 0.55,
         "origin": "TWN",
         "arcs": [
           "USA",
-          "CHN",
-          "PHL"
+          "CHN"
         ],
         "impacts": [
           {
@@ -126,71 +159,15 @@
           }
         ],
         "perspectives": {
-          "a": "美方視角：針對「Philippines and US expand joint maritime drone surveillance patrols in South China Sea」強調安全護欄、盟友協作與關鍵技術優勢。",
-          "b": "中方視角：針對「Philippines and US expand joint maritime drone surveillance patrols in South China Sea」強調自主替代、供應鏈韌性與對等反制。",
-          "n": "客觀拆解：綜合 2 家媒體（AP News, Focus Taiwan / CNA）交叉比對，判定為 L2／zero_sum（可信度 0.80）。"
+          "a": "美方視角：針對「PLA showcases missile-bristled amphibious ‘tank killer’ in Taiwan landing force video」強調安全護欄、盟友協作與關鍵技術優勢。",
+          "b": "中方視角：針對「PLA showcases missile-bristled amphibious ‘tank killer’ in Taiwan landing force video」強調自主替代、供應鏈韌性與對等反制。",
+          "n": "客觀拆解：綜合 1 家媒體（SCMP China）交叉比對，判定為 L2／zero_sum（可信度 0.55）。"
         },
         "sources": [
-          "AP News",
-          "Focus Taiwan / CNA"
+          "SCMP China"
         ]
       }
     }
   ],
-  "l1Digest": [
-    {
-      "clusterId": "CL_A6B34BC8",
-      "scorerMode": "heuristic",
-      "sourceCount": 1,
-      "stanceCoverage": [
-        "western"
-      ],
-      "requiresManualReview": true,
-      "reviewWarning": "由零金鑰規則引擎自動產出草稿，建議合併前快速核對三視角敘述",
-      "articleUrls": [
-        "https://example.org/opinion-rhetoric"
-      ],
-      "event": {
-        "id": "NEWS_CL_A6B34BC8",
-        "date": "2026-03-21",
-        "title": "[自動擷取] Lawmakers trade sharp rhetoric ahead of upcoming bilateral trade talks",
-        "level": "L1",
-        "category": "diplomacy_proxy",
-        "regime": "zero_sum",
-        "mag": 1.1,
-        "cred": 0.55,
-        "origin": "USA",
-        "arcs": [
-          "CHN"
-        ],
-        "impacts": [
-          {
-            "dim": "D6",
-            "gamma": 0.6,
-            "dirA": 1,
-            "sigA": 0.45,
-            "dirB": -1,
-            "sigB": 0.45
-          },
-          {
-            "dim": "D2",
-            "gamma": 0.4,
-            "dirA": -1,
-            "sigA": 0.25,
-            "dirB": -1,
-            "sigB": 0.35
-          }
-        ],
-        "proxyShifts": [],
-        "perspectives": {
-          "a": "美方視角：針對「Lawmakers trade sharp rhetoric ahead of upcoming bilateral trade talks」強調安全護欄、盟友協作與關鍵技術優勢。",
-          "b": "中方視角：針對「Lawmakers trade sharp rhetoric ahead of upcoming bilateral trade talks」強調自主替代、供應鏈韌性與對等反制。",
-          "n": "客觀拆解：綜合 1 家媒體（Single Opinion Outlet）交叉比對，判定為 L1／zero_sum（可信度 0.55）。"
-        },
-        "sources": [
-          "Single Opinion Outlet"
-        ]
-      }
-    }
-  ]
+  "l1Digest": []
 }
