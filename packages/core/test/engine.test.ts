@@ -348,7 +348,9 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
 
     // Materialized branch integrates seamlessly with Direction B SimulationSession
     const branchScenario = buildBranchScenario(usCn, "ai_quantum_leap");
-    assert.equal(branchScenario.events.length, usCn.events.length + 3);
+    const branch = usCn.branches!.find((b) => b.id === "ai_quantum_leap")!;
+    const forkIdx = usCn.events.findIndex((e) => e.id === branch.forkFromEventId);
+    assert.equal(branchScenario.events.length, forkIdx + 1 + branch.events.length);
     const branchSession = new SimulationSession(branchScenario, { seed: 2030 });
     const res = branchSession.stepTurn([]);
     assert.equal(res.turn, 1);

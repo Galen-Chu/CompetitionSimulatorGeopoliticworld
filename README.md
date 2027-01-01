@@ -69,6 +69,8 @@ CompetitionSimulatorGeopoliticworld/
 │   ├── score_news_events.py    # 雙模式評分引擎 (Gemini REST API / 零金鑰規則降級 + Fix 1-4 防呆)
 │   ├── news_direction.py       # 由標題判定行動方與行動類型；無法判定時方向設 0 並標示人工判定
 │   ├── test_news_direction.py  # 新聞方向判定與規則評分測試 (npm run test:news)
+│   ├── promote_news.py         # 將審核後的新聞寫入正式劇本（檢查格式、重複、方向與資料來源）
+│   ├── test_promote_news.py    # 新聞寫入劇本測試 (npm run test:news)
 │   ├── count_new_candidates.py # 比對既有收件匣與歷次每日新聞分支，避免重複開立審查 PR
 │   ├── preview_news_impact.mjs # 以 TS 核心試算候選新聞合入前後美中分數 Diff 報告
 │   ├── engine_bridge.mjs       # 跨語言 JSON-Lines Stdio RPC 橋接器 (Unity/Godot/Python)
@@ -118,6 +120,11 @@ python3 scripts/fetch_open_data.py --live --out /tmp/us_cn_anchors.json
 
 # 5. 新聞轉標準事件 JSON（或輸出 LLM 結構化擷取提示詞）
 python3 scripts/draft_event.py --print-llm-prompt
+
+# 5b. 將審核後的新聞寫入正式劇本（先列出候選，再寫入；--dry-run 只檢查）
+npm run news:promote -- --list
+npm run news:promote -- NEWS_CL_1234ABCD
+npm run news:promote -- NEWS_CL_1234ABCD --regime unilateral --dirs D4=0,1  # 方向待判定時自行指定「美方,中方」
 
 # 6. 執行策略遊戲模組 AI 對戰沙盤（含門檻連鎖事件觸發）
 npm run sim:bots
