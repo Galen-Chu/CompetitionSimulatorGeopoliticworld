@@ -248,11 +248,15 @@ export function evaluateScenarioAt(
 
   // Long-term trend: added after the events so that it never changes how news is scored
   const trendGap                  = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0 };
+  const strengthA                  = { ...scenario.baseScores.A };
+  const strengthB                  = { ...scenario.baseScores.B };
   if (scenario.trend) {
     const years = daysBetween(scenario.trend.startDate, currentDate) / 365.25;
     for (const dimId of DIMENSION_IDS) {
       const gap = (scenario.trend.gapPerYear[dimId] ?? 0) * years;
       trendGap[dimId] = gap;
+      strengthA[dimId] = clamp(strengthA[dimId] + gap / 2, 5, 99);
+      strengthB[dimId] = clamp(strengthB[dimId] - gap / 2, 5, 99);
       absA[dimId] = clamp(absA[dimId] + gap / 2, 5, 99);
       absB[dimId] = clamp(absB[dimId] - gap / 2, 5, 99);
       relDeltaA[dimId] += gap / 2;
@@ -265,6 +269,8 @@ export function evaluateScenarioAt(
   let wSum = 0;
   let compA = 0;
   let compB = 0;
+  let strA = 0;
+  let strB = 0;
   let relSumA = 0;
   let relSumB = 0;
 
@@ -273,6 +279,8 @@ export function evaluateScenarioAt(
     wSum += w;
     compA += absA[dimId] * w;
     compB += absB[dimId] * w;
+    strA += strengthA[dimId] * w;
+    strB += strengthB[dimId] * w;
     relSumA += relDeltaA[dimId] * w;
     relSumB += relDeltaB[dimId] * w;
   }
@@ -285,6 +293,12 @@ export function evaluateScenarioAt(
     absA,
     absB,
     trendGap,
+    strengthA,
+    strengthB,
+    totalStrengthA: strA / wSum,
+    totalStrengthB: strB / wSum,
+    totalShockA: (compA - strA) / wSum,
+    totalShockB: (compB - strB) / wSum,
     totalAbsA: compA / wSum,
     totalAbsB: compB / wSum,
     relIdxA: 100 + (relSumA / wSum) * 1.6,

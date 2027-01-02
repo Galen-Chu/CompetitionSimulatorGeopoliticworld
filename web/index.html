@@ -212,7 +212,7 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
         <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
           <span id="kpi-a-label" class="font-medium flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#2563eb"></span>美國 (USA)</span>
-          <span>絕對 / 相對雙軌</span>
+          <span id="kpi-a-kind">長期實力</span>
         </div>
         <div class="mt-1.5 flex items-baseline justify-between gap-2">
           <div class="flex items-baseline gap-1.5">
@@ -224,6 +224,7 @@
             <div id="kpi-a-delta" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">--</div>
           </div>
         </div>
+        <div id="kpi-a-parts" class="mt-1 text-xs font-mono tabular-nums text-[var(--muted-foreground)]">--</div>
       </div>
 
       <!-- Tug-of-War Spread -->
@@ -242,6 +243,7 @@
             <div id="spread-bar-a" class="h-full transition-all duration-300" style="width:52%;background:#2563eb"></div>
             <div id="spread-bar-b" class="h-full transition-all duration-300" style="width:48%;background:#dc2626"></div>
           </div>
+          <div id="spread-parts" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">--</div>
           <div id="spread-warning" class="text-xs text-[var(--muted-foreground)] truncate">依目前時間點之硬數據與事件動態計算</div>
         </div>
       </div>
@@ -250,7 +252,7 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
         <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
           <span id="kpi-b-label" class="font-medium flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full" style="background:#dc2626"></span>中國 (CHN)</span>
-          <span>絕對 / 相對雙軌</span>
+          <span id="kpi-b-kind">長期實力</span>
         </div>
         <div class="mt-1.5 flex items-baseline justify-between gap-2">
           <div class="flex items-baseline gap-1.5">
@@ -262,6 +264,7 @@
             <div id="kpi-b-delta" class="text-xs font-mono tabular-nums text-[var(--muted-foreground)]">--</div>
           </div>
         </div>
+        <div id="kpi-b-parts" class="mt-1 text-xs font-mono tabular-nums text-[var(--muted-foreground)]">--</div>
       </div>
 
       <!-- Proxy Network Summary -->
@@ -466,8 +469,8 @@
           <!-- Hex Radar -->
           <div>
             <div class="flex items-center justify-between text-xs mb-1">
-              <span class="font-semibold">六邊形絕對國力雷達 (0–100)</span>
-              <span class="text-[var(--muted-foreground)]">門檻 >88 啟動阻尼</span>
+              <span class="font-semibold">六邊形合計分數雷達 (0–100)</span>
+              <span class="text-[var(--muted-foreground)]">虛線＝長期實力 · >88 啟動阻尼</span>
             </div>
             <div class="w-full flex justify-center bg-[var(--background)] rounded-lg border border-[var(--border)] p-2">
               <svg id="radar-svg" viewBox="0 0 340 275" class="w-full max-w-[340px] h-auto"></svg>
@@ -782,24 +785,42 @@ function renderAll() {
   document.getElementById("map-view-pill").textContent = layerNames[state.mapLayer];
 
   // KPIs
-  document.getElementById("kpi-a-abs").textContent = snap.totalAbsA.toFixed(1);
-  document.getElementById("kpi-b-abs").textContent = snap.totalAbsB.toFixed(1);
+  // Lead with long-term strength where data supports it; without a trend it would never
+  // move, so other scenarios lead with the combined score.
+  const split = Boolean(era.trend);
+  const headA = split ? snap.totalStrengthA : snap.totalAbsA;
+  const headB = split ? snap.totalStrengthB : snap.totalAbsB;
+  const signed1 = (v) => (v >= 0 ? "+" : "") + v.toFixed(1);
+  for (const [side, head, total, strength, shock] of [
+    ["a", headA, snap.totalAbsA, snap.totalStrengthA, snap.totalShockA],
+    ["b", headB, snap.totalAbsB, snap.totalStrengthB, snap.totalShockB],
+  ]) {
+    document.getElementById(`kpi-${side}-kind`).textContent = split ? "長期實力" : "合計分數";
+    document.getElementById(`kpi-${side}-abs`).textContent = head.toFixed(1);
+    document.getElementById(`kpi-${side}-parts`).textContent = split
+      ? `新聞衝擊 ${signed1(shock)} · 合計 ${total.toFixed(1)}`
+      : `基準 ${strength.toFixed(1)} · 新聞衝擊 ${signed1(shock)}`;
+  }
   document.getElementById("kpi-a-rel").textContent = `指數 ${snap.relIdxA.toFixed(1)}`;
   document.getElementById("kpi-b-rel").textContent = `指數 ${snap.relIdxB.toFixed(1)}`;
 
   const dA = prevSnap ? snap.totalAbsA - prevSnap.totalAbsA : 0;
   const dB = prevSnap ? snap.totalAbsB - prevSnap.totalAbsB : 0;
-  document.getElementById("kpi-a-delta").textContent = `本節點 ${dA >= 0 ? "+" : ""}${dA.toFixed(2)}`;
-  document.getElementById("kpi-b-delta").textContent = `本節點 ${dB >= 0 ? "+" : ""}${dB.toFixed(2)}`;
+  document.getElementById("kpi-a-delta").textContent = `${split ? "合計本節點" : "本節點"} ${dA >= 0 ? "+" : ""}${dA.toFixed(2)}`;
+  document.getElementById("kpi-b-delta").textContent = `${split ? "合計本節點" : "本節點"} ${dB >= 0 ? "+" : ""}${dB.toFixed(2)}`;
 
   // Spread bar
-  const spread = snap.totalAbsA - snap.totalAbsB;
+  const spread = headA - headB;
   const pctA = Math.max(20, Math.min(80, 50 + spread * 1.4));
   document.getElementById("spread-bar-a").style.width = `${pctA}%`;
   document.getElementById("spread-bar-b").style.width = `${100 - pctA}%`;
-  document.getElementById("spread-a-pct").textContent = `${era.sideA.short} ${snap.totalAbsA.toFixed(1)}`;
-  document.getElementById("spread-b-pct").textContent = `${era.sideB.short} ${snap.totalAbsB.toFixed(1)}`;
-  document.getElementById("spread-net").textContent = `淨差 ${spread >= 0 ? "+" : ""}${spread.toFixed(1)}`;
+  document.getElementById("spread-a-pct").textContent = `${era.sideA.short} ${headA.toFixed(1)}`;
+  document.getElementById("spread-b-pct").textContent = `${era.sideB.short} ${headB.toFixed(1)}`;
+  document.getElementById("spread-net").textContent = `${split ? "實力差" : "淨差"} ${signed1(spread)}`;
+  const shockGap = signed1(snap.totalShockA - snap.totalShockB);
+  document.getElementById("spread-parts").textContent = split
+    ? `新聞衝擊差 ${shockGap} · 合計差 ${signed1(snap.totalAbsA - snap.totalAbsB)}`
+    : `基準差 ${signed1(snap.totalStrengthA - snap.totalStrengthB)} · 新聞衝擊差 ${shockGap}`;
 
   const rMeta = regimeMeta(snap.event.regime);
   const badge = document.getElementById("kpi-regime-badge");
@@ -1035,12 +1056,15 @@ function renderRadar(snap) {
 
   parts.push(markup`<polygon points="${polyPts(snap.absA)}" fill="${era.sideA.color}" fill-opacity="0.22" stroke="${era.sideA.color}" stroke-width="2" />`);
   parts.push(markup`<polygon points="${polyPts(snap.absB)}" fill="${era.sideB.color}" fill-opacity="0.20" stroke="${era.sideB.color}" stroke-width="2" />`);
+  parts.push(markup`<polygon points="${polyPts(snap.strengthA)}" fill="none" stroke="${era.sideA.color}" stroke-width="1.2" stroke-dasharray="4 3" />`);
+  parts.push(markup`<polygon points="${polyPts(snap.strengthB)}" fill="none" stroke="${era.sideB.color}" stroke-width="1.2" stroke-dasharray="4 3" />`);
   setMarkup(svg, parts);
 
   // Dimension Mini List
   const listEl = document.getElementById("dim-score-list");
   setMarkup(listEl, DIMS.map(d => {
     const a = snap.absA[d.id], b = snap.absB[d.id], diff = a - b;
+    const strengthGap = snap.strengthA[d.id] - snap.strengthB[d.id];
     const dampTag = (a > 88 || b > 88) ? markup`<span class="text-xs text-[var(--muted-foreground)]" title="已觸發 >88 飽和阻尼">·阻尼</span>` : "";
     return markup`<div class="flex items-center justify-between px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
       <span class="truncate pr-2">${d.short}${dampTag}</span>
@@ -1049,6 +1073,7 @@ function renderRadar(snap) {
         <span class="text-[var(--muted-foreground)] mx-1">vs</span>
         <span style="color:#ef4444">${b.toFixed(1)}</span>
         <span class="ml-1.5 text-[var(--muted-foreground)]">(${diff >= 0 ? "+" : ""}${diff.toFixed(1)})</span>
+        <span class="block text-right text-[11px] text-[var(--muted-foreground)]">實力差 ${strengthGap >= 0 ? "+" : ""}${strengthGap.toFixed(1)} · 新聞 ${diff - strengthGap >= 0 ? "+" : ""}${(diff - strengthGap).toFixed(1)}</span>
       </span>
     </div>`;
   }));
@@ -1089,8 +1114,9 @@ function renderTrajectory(snap) {
     parts.push(markup`<circle cx="${cx.toFixed(1)}" cy="${yOf(snap.relIdxB).toFixed(1)}" r="4" fill="${era.sideB.color}" />`);
   } else {
     const spreads = snaps.map(s => s.totalAbsA - s.totalAbsB);
-    const minV = Math.min(-5, Math.floor(Math.min(...spreads) - 2));
-    const maxV = Math.max(5, Math.ceil(Math.max(...spreads) + 2));
+    const strengths = snaps.map(s => s.totalStrengthA - s.totalStrengthB);
+    const minV = Math.min(-5, Math.floor(Math.min(...spreads, ...strengths) - 2));
+    const maxV = Math.max(5, Math.ceil(Math.max(...spreads, ...strengths) + 2));
     const yOf = (v) => padT + ((maxV - v) / (maxV - minV)) * plotH;
     const y0 = yOf(0);
     parts.push(markup`<line x1="${padL}" y1="${y0.toFixed(1)}" x2="${W - padR}" y2="${y0.toFixed(1)}" stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="3 3" />`);
@@ -1099,6 +1125,9 @@ function renderTrajectory(snap) {
 
     const lineS = spreads.map((v, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
     parts.push(markup`<path d="${lineS}" fill="none" stroke="#10b981" stroke-width="2.2" />`);
+    const lineT = strengths.map((v, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+    parts.push(markup`<path d="${lineT}" fill="none" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.4" stroke-dasharray="4 3" />`);
+    parts.push(markup`<text x="${W - padR}" y="${H - padB - 6}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity="0.7">實線 合計 · 虛線 長期實力</text>`);
     const cx = xOf(snap.idx);
     parts.push(markup`<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2" />`);
     parts.push(markup`<circle cx="${cx.toFixed(1)}" cy="${yOf(spreads[snap.idx]).toFixed(1)}" r="4" fill="#10b981" />`);
@@ -1331,30 +1360,30 @@ function renderRelativeBenchmark(el, era, benchmark) {
       </div>`;
   setMarkup(el, markup`
     <div class="grid grid-cols-2 gap-1.5 text-center font-mono">
-      ${tile("模型誤差", res.modelRmse.toFixed(2), res.beatsNoChange ? "#10b981" : "#ef4444")}
-      ${tile("假設不變", res.noChangeRmse.toFixed(2), "var(--foreground)")}
-      ${tile("只看趨勢", res.trendRmse.toFixed(2), "var(--foreground)")}
-      ${tile("只看新聞", res.newsRmse.toFixed(2), "var(--foreground)")}
+      ${tile("長期實力誤差", res.strengthRmse.toFixed(2), res.beatsNoChange ? "#10b981" : "#ef4444")}
+      ${tile("分數不變", res.noChangeRmse.toFixed(2), "var(--foreground)")}
+      ${tile("新聞衝擊（參考）", res.newsRmse.toFixed(2), "var(--foreground)")}
+      ${tile("合計（參考）", res.combinedRmse.toFixed(2), "var(--foreground)")}
     </div>
     <div class="text-[var(--muted-foreground)]">方向正確：${`${res.directionHits} / ${res.points.length}`}</div>
     <div class="font-medium" style="color:${res.beatsNoChange ? "#10b981" : "#ef4444"}">${res.beatsNoChange
-      ? "模型誤差小於「分數不變」的對照。"
-      : "模型目前輸給「分數不變」的對照，尚無預測力。"}</div>
+      ? "長期實力的誤差小於「分數不變」的對照。"
+      : "長期實力目前輸給「分數不變」的對照，尚無預測力。"}</div>
     <table class="w-full text-left text-[11px]">
       <thead><tr class="text-[var(--muted-foreground)]">
         <th class="py-1 font-medium">指標</th><th class="font-medium">年</th>
-        <th class="text-right font-medium">實際</th><th class="text-right font-medium">趨勢</th>
+        <th class="text-right font-medium">實際</th><th class="text-right font-medium">實力</th>
         <th class="text-right font-medium">新聞</th><th class="text-right font-medium">合計</th>
       </tr></thead>
       <tbody>${res.points.map((p) => markup`<tr class="border-t border-[var(--border)]">
         <td class="py-1">${p.dim} ${labels[p.indicatorId]}</td><td class="font-mono">${p.year}</td>
         <td class="text-right font-mono">${signed(p.observedChange)}</td>
-        <td class="text-right font-mono">${signed(p.trendChange)}</td>
+        <td class="text-right font-mono" style="color:${p.directionMatches ? "#10b981" : "#ef4444"}">${signed(p.strengthChange)}</td>
         <td class="text-right font-mono">${signed(p.newsChange)}</td>
-        <td class="text-right font-mono" style="color:${p.directionMatches ? "#10b981" : "#ef4444"}">${signed(p.modelChange)}</td>
+        <td class="text-right font-mono">${signed(p.combinedChange)}</td>
       </tr>`)}</tbody>
     </table>
-    <div class="text-[11px] text-[var(--muted-foreground)]">數字為 ${benchmark.baseYear} 年以來「${era.sideA.short}方減${era.sideB.short}方」差距的變化（正值＝${era.sideA.short}方擴大領先）。模型取每年年底的分數；趨勢以 ${benchmark.trendYears.join("–")} 年數據估計。紅色表示合計方向相反。換算比例為假設值：兩方比值約變 10% 計 1 分。資料：World Bank、Our World in Data（${benchmark.retrievedAt} 擷取）；D5、D6 無合適數據，未納入。</div>
+    <div class="text-[11px] text-[var(--muted-foreground)]">數字為 ${benchmark.baseYear} 年以來「${era.sideA.short}方減${era.sideB.short}方」差距的變化（正值＝${era.sideA.short}方擴大領先）。模型取每年年底的分數；趨勢以 ${benchmark.trendYears.join("–")} 年數據估計。紅色表示長期實力的方向相反。新聞衝擊代表短期局勢壓力，不用來預測這些年度數據。換算比例為假設值：兩方比值約變 10% 計 1 分。資料：World Bank、Our World in Data（${benchmark.retrievedAt} 擷取）；D5、D6 無合適數據，未納入。</div>
   `);
 }
 
@@ -1551,6 +1580,7 @@ function renderMultipolarPanel(era, snap) {
         <div class="text-[11px] text-[var(--muted-foreground)]">${b.summary}</div>
         <div class="font-mono text-[11px] flex flex-wrap gap-3 text-[var(--muted-foreground)]">
           <span>終點淨差 <strong class="text-[var(--foreground)]">${b.finalSpread >= 0 ? '+' : ''}${b.finalSpread.toFixed(2)}</strong></span>
+          <span>實力差 ${(b.finalSnapshot.totalStrengthA - b.finalSnapshot.totalStrengthB).toFixed(2)} · 新聞衝擊差 ${(b.finalSnapshot.totalShockA - b.finalSnapshot.totalShockB).toFixed(2)}</span>
           <span>對沖國 <strong class="text-[var(--foreground)]">${b.finalHedgingCount}</strong></span>
           <span>相對動量 A:${b.finalSnapshot.relIdxA.toFixed(1)} / B:${b.finalSnapshot.relIdxB.toFixed(1)}</span>
         </div>
@@ -1572,7 +1602,7 @@ function renderMultipolarPanel(era, snap) {
           ${paths}
         </svg>
         <div class="text-[11px] font-mono text-[var(--muted-foreground)]">
-          2030 期望值：A ${tree.expectedAbsA.toFixed(1)} vs B ${tree.expectedAbsB.toFixed(1)} · 區間 [${tree.spreadRange.min.toFixed(1)}, ${tree.spreadRange.max.toFixed(1)}]
+          2030 期望值：A ${tree.expectedAbsA.toFixed(1)} vs B ${tree.expectedAbsB.toFixed(1)} · 區間 [${tree.spreadRange.min.toFixed(1)}, ${tree.spreadRange.max.toFixed(1)}] · 其中長期實力差 ${tree.expectedStrengthSpread.toFixed(1)}
         </div>
       </div>
       <div class="space-y-2">${branchCards}</div>`;

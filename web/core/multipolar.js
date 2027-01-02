@@ -116,6 +116,7 @@ export function evaluateScenarioBranches(
       scenarioId: scenario.id,
       branchCount: 0,
       expectedFinalSpread: 0,
+      expectedStrengthSpread: 0,
       expectedAbsA: 0,
       expectedAbsB: 0,
       spreadRange: { min: 0, max: 0 },
@@ -154,6 +155,7 @@ export function evaluateScenarioBranches(
 
   const norm = probSum > 0 ? probSum : 1;
   let expectedFinalSpread = 0;
+  let expectedStrengthSpread = 0;
   let expectedAbsA = 0;
   let expectedAbsB = 0;
   let minSpread = Infinity;
@@ -162,6 +164,8 @@ export function evaluateScenarioBranches(
   for (const r of results) {
     const w = r.probability / norm;
     expectedFinalSpread += r.finalSpread * w;
+    expectedStrengthSpread +=
+      (r.finalSnapshot.totalStrengthA - r.finalSnapshot.totalStrengthB) * w;
     expectedAbsA += r.finalSnapshot.totalAbsA * w;
     expectedAbsB += r.finalSnapshot.totalAbsB * w;
     if (r.finalSpread < minSpread) minSpread = r.finalSpread;
@@ -172,6 +176,7 @@ export function evaluateScenarioBranches(
     scenarioId: scenario.id,
     branchCount: results.length,
     expectedFinalSpread: Number(expectedFinalSpread.toFixed(3)),
+    expectedStrengthSpread: Number(expectedStrengthSpread.toFixed(3)),
     expectedAbsA: Number(expectedAbsA.toFixed(3)),
     expectedAbsB: Number(expectedAbsB.toFixed(3)),
     spreadRange: {
