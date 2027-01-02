@@ -26,7 +26,8 @@
 - **真實資料管線、季度排程與閉環回測（v1.2–v1.4 方向 A）**：
   - [`evaluateClosedLoopTimeline`](packages/core/src/calibration.ts) 與 [`runBacktestBenchmark`](packages/core/src/calibration.ts)：冷戰（7 錨點）與美日半導體戰（5 錨點）走步前向回測分別降低 RMSE **9.41%** 與 **10.76%**。
     - 這兩組錨點是編製的 0–100 分數，專案內只記錄來源名稱，沒有原始數值與換算過程，改善幅度無法回溯查證。
-  - **中美真實數據基準**：[`runRelativeBenchmark`](packages/core/src/benchmark.ts) 以 World Bank 與 Our World in Data 的年度數據，比對 2022 年以來中美差距的變化（D1–D4）。**目前模型 RMSE 2.65，輸給「分數不變」對照的 0.75；10 個比較點只有 3 個方向正確，尚無預測力。** 比較點很少，且換算比例（比值約變 10% 計 1 分）為假設值。
+  - **中美真實數據基準**：[`runRelativeBenchmark`](packages/core/src/benchmark.ts) 以 World Bank 與 Our World in Data 的年度數據，比對 2022 年以來中美差距的變化（D1–D4，模型取每年年底分數）。**目前模型 RMSE 1.39，輸給「分數不變」對照的 0.75，尚無預測力；** 只看長期趨勢為 0.43，只看新聞為 1.72。10 個比較點中 6 個方向正確。比較點很少，且換算比例（比值約變 10% 計 1 分）為假設值。
+  - **長期趨勢**：劇本可選欄位 `trend` 依日期加上新聞未反映的緩慢變化，與新聞影響分開回傳（`trendGap`）。中美劇本的 D1–D4 以 2017–2022 年數據估計，不使用之後的數據；D5、D6 無合適數據，不加趨勢。2026–2030 推演會外推同一趨勢，超出已檢驗的 2023–2025 年範圍。更新基準資料後若趨勢改變，測試會提示同步修改劇本。
   - [`scripts/fetch_open_data.py`](scripts/fetch_open_data.py) ＋ [`.github/workflows/update-anchors.yml`](.github/workflows/update-anchors.yml)：每季自動抓取公開免金鑰 World Bank WDI 指標並發起審查 PR。
 - **可玩大戰略模式與跨引擎橋接 SDK（v1.3–v1.5 方向 B）**：
   - [`game_rules.ts`](packages/core/src/game_rules.ts)：7 張平衡策略卡（每回合 3 AP）與 5 種終局判定；[`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs) 供 Python、Unity C# 與 Godot GDScript 直接呼叫。
@@ -52,7 +53,7 @@ CompetitionSimulatorGeopoliticworld/
 │   │   ├── multipolar.ts       # 第三勢力板塊自主度與 2026-2030 多分支情境樹引擎
 │   │   └── index.ts            # Barrel export
 │   └── test/
-│       ├── engine.test.ts      # Node 22 原生測試套件 (19 項完整測試)
+│       ├── engine.test.ts      # Node 22 原生測試套件 (22 項完整測試)
 │       └── safe_html.test.mjs  # 網頁外部文字跳脫與 HTML 產生方式檢查
 ├── schemas/
 │   └── scenario.schema.json    # JSON Schema (Draft 2020-12) 劇本驗證規範
