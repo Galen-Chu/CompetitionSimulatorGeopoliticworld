@@ -132,6 +132,16 @@ export interface ScenarioTrend {
   gapPerYear: Partial<DimensionScores>;
 }
 
+/**
+ * Long-term change taken from recorded annual data, for scenarios set in the past.
+ * These are records, not forecasts. Dimensions without data are omitted.
+ */
+export interface ScenarioHistory {
+  source: string;
+  /** Change of the A-minus-B score gap by the end of each year, per dimension. */
+  gapChange: Partial<Record<DimensionId, Record<string, number>>>;
+}
+
 export interface ScenarioDefinition {
   id: string;
   schemaVersion: string;
@@ -144,7 +154,9 @@ export interface ScenarioDefinition {
     A: DimensionScores;
     B: DimensionScores;
   };
+  /** A scenario has either a trend or a history. */
   trend?: ScenarioTrend;
+  history?: ScenarioHistory;
   proxies: Record<string, ProxyCountryDefinition>;
   events: GeopoliticalEvent[];
   calibration?: CalibrationScenarioConfig;
@@ -203,10 +215,10 @@ export interface PowerSnapshot {
   /** Soft-capped absolute scores (0-100) per dimension. */
   absA: DimensionScores;
   absB: DimensionScores;
-  /** Part of the A-minus-B gap that comes from `scenario.trend`, already included above. */
-  trendGap: DimensionScores;
+  /** Part of the A-minus-B gap that comes from the trend or history, already included above. */
+  strengthGap: DimensionScores;
   /**
-   * Long-term strength: base scores plus trend, without any news. This is the part that
+   * Long-term strength: base scores plus trend or history, without any news. This is the part that
    * can be checked against annual data. News shock is the combined score minus strength.
    */
   strengthA: DimensionScores;
@@ -489,6 +501,14 @@ export interface BenchmarkIndicator {
   sourceUrl: string;
   valuesA: Record<string, number>;
   valuesB: Record<string, number>;
+}
+
+/** Raw annual data behind a `ScenarioHistory`. */
+export interface HistoryData {
+  scenarioId: string;
+  retrievedAt: string;
+  pointsPerLog: number;
+  indicators: BenchmarkIndicator[];
 }
 
 /** Real-world data that a scenario's score changes are checked against. */

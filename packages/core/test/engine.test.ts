@@ -26,11 +26,12 @@ import {
   runAutoMatch,
   runBacktestBenchmark,
   estimateTrend,
+  historyFromData,
   runRelativeBenchmark,
   runMetaCalibration,
   saturationFactor,
 } from "../src/index.ts";
-import type { GeopoliticalEvent, RelativeBenchmark, ScenarioDefinition } from "../src/index.ts";
+import type { GeopoliticalEvent, HistoryData, RelativeBenchmark, ScenarioDefinition } from "../src/index.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "../../..");
@@ -270,7 +271,6 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     const backtest = runBacktestBenchmark(usJp);
     assert.equal(backtest.anchorCount, 5);
     assert.ok(backtest.calibratedRmse < backtest.baselineRmse);
-    assert.ok(backtest.rmseImprovementPct > 5);
 
     const session = new SimulationSession(usJp, { seed: 1995 });
     const step = session.stepTurn([]);
@@ -507,16 +507,16 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     const last = usCn.events.length - 1;
     const a = evaluateScenarioAt(withTrend, last, { asOf: "2026-12-31" });
     const b = evaluateScenarioAt(plain, last, { asOf: "2026-12-31" });
-    assert.ok(Math.abs(a.trendGap.D2 + 4) < 0.01);
-    assert.ok(Math.abs(a.absA.D2 - b.absA.D2 - a.trendGap.D2 / 2) < 1e-9);
-    assert.ok(Math.abs(a.absB.D2 - b.absB.D2 + a.trendGap.D2 / 2) < 1e-9);
+    assert.ok(Math.abs(a.strengthGap.D2 + 4) < 0.01);
+    assert.ok(Math.abs(a.absA.D2 - b.absA.D2 - a.strengthGap.D2 / 2) < 1e-9);
+    assert.ok(Math.abs(a.absB.D2 - b.absB.D2 + a.strengthGap.D2 / 2) < 1e-9);
     assert.equal(a.absA.D1, b.absA.D1);
     assert.deepEqual(a.proxies, b.proxies);
     // Long-term strength ignores news, and both parts add up to the combined score.
     assert.deepEqual(b.strengthA, usCn.baseScores.A);
     assert.ok(Math.abs(a.totalShockA - b.totalShockA) < 1e-9);
     assert.ok(Math.abs(a.totalStrengthB + a.totalShockB - a.totalAbsB) < 1e-9);
-    assert.ok(evaluateScenarioAt(withTrend, 0).trendGap.D2 === 0); // before startDate
+    assert.ok(evaluateScenarioAt(withTrend, 0).strengthGap.D2 === 0); // before startDate
   });
 
   it("Trend: the US-China scenario uses exactly what the committed data gives", () => {
@@ -531,6 +531,34 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
       Object.fromEntries(data.indicators.map((i) => [i.dim, Number(estimateTrend(data, i).toFixed(2))])),
       "update trend.gapPerYear in scenarios/us_cn_2022_2026.json after refreshing the data"
     );
+  });
+
+  it("History: interpolates between year ends and holds the last recorded value", () => {
+    const sc: ScenarioDefinition = {
+      ...usCn,
+      trend: undefined,
+      history: { source: "x", gapChange: { D2: { "2022": 0, "2023": 4, "2025": 8 } } },
+    };
+    const gapAt = (asOf: string): number =>
+      evaluateScenarioAt(sc, 0, { asOf }).strengthGap.D2;
+    assert.equal(evaluateScenarioAt(sc, 0).strengthGap.D2, 0); // before the first year end
+    assert.equal(gapAt("2023-12-31"), 4);
+    assert.ok(Math.abs(gapAt("2023-07-02") - 2) < 0.02);
+    assert.ok(Math.abs(gapAt("2024-12-31") - 6) < 0.02); // across a missing year
+    assert.equal(gapAt("2030-01-01"), 8);
+  });
+
+  it("History: the past scenarios use exactly what the committed data gives", () => {
+    for (const scenario of [coldWar, usJp]) {
+      const data = JSON.parse(
+        readFileSync(resolve(repoRoot, `data/history/${scenario.id}.json`), "utf8")
+      ) as HistoryData;
+      assert.deepEqual(scenario.history, historyFromData(data), "run: npm run history:apply");
+      assert.equal(scenario.trend, undefined);
+    }
+    // No data, no change: these stay at their base scores.
+    const last = evaluateScenarioAt(coldWar, coldWar.events.length - 1);
+    for (const dim of ["D1", "D5", "D6"] as const) assert.equal(last.strengthA[dim], coldWar.baseScores.A[dim]);
   });
 
   it("Relative benchmark: the committed US-China data covers D1-D4", () => {

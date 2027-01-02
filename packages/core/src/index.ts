@@ -14,7 +14,7 @@ export {
   runBacktestBenchmark,
   runMetaCalibration,
 } from "./calibration.ts";
-export { estimateTrend, runRelativeBenchmark } from "./benchmark.ts";
+export { estimateTrend, historyFromData, runRelativeBenchmark } from "./benchmark.ts";
 export type { CalibrationOptions } from "./calibration.ts";
 export { compareScenarios } from "./comparison.ts";
 export {

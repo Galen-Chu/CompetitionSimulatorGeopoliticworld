@@ -785,9 +785,9 @@ function renderAll() {
   document.getElementById("map-view-pill").textContent = layerNames[state.mapLayer];
 
   // KPIs
-  // Lead with long-term strength where data supports it; without a trend it would never
-  // move, so other scenarios lead with the combined score.
-  const split = Boolean(era.trend);
+  // Lead with long-term strength where data supports it; without a trend or history it
+  // would never move, so other scenarios lead with the combined score.
+  const split = Boolean(era.trend || era.history);
   const headA = split ? snap.totalStrengthA : snap.totalAbsA;
   const headB = split ? snap.totalStrengthB : snap.totalAbsB;
   const signed1 = (v) => (v >= 0 ? "+" : "") + v.toFixed(1);
@@ -1186,11 +1186,13 @@ function renderEventDetail(snap) {
       </thead>
       <tbody>${dimRows}</tbody>
     </table>
-    ${Object.values(snap.trendGap).some((v) => v !== 0) ? markup`
+    ${Object.values(snap.strengthGap).some((v) => v !== 0) ? markup`
     <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)] space-y-1">
-      <div class="font-semibold text-[var(--foreground)]">長期趨勢（非新聞影響）</div>
-      <div class="text-[var(--muted-foreground)]">${era.trend.startDate} 以來「${era.sideA.short}方減${era.sideB.short}方」差距累計：<span class="font-mono">${Object.entries(snap.trendGap).filter(([, v]) => v !== 0).map(([k, v]) => `${k} ${v >= 0 ? '+' : ''}${v.toFixed(2)}`).join(" · ")}</span></div>
-      <div class="text-[11px] text-[var(--muted-foreground)]">以 ${era.trend.estimatedFrom.join("–")} 年度數據外推，越遠的年份越不確定。</div>
+      <div class="font-semibold text-[var(--foreground)]">長期實力變化（非新聞影響）</div>
+      <div class="text-[var(--muted-foreground)]">${era.trend ? era.trend.startDate : "劇本開始"} 以來「${era.sideA.short}方減${era.sideB.short}方」差距累計：<span class="font-mono">${Object.entries(snap.strengthGap).filter(([, v]) => v !== 0).map(([k, v]) => `${k} ${v >= 0 ? '+' : ''}${v.toFixed(2)}`).join(" · ")}</span></div>
+      <div class="text-[11px] text-[var(--muted-foreground)]">${era.trend
+        ? `以 ${era.trend.estimatedFrom.join("–")} 年度數據外推，越遠的年份越不確定。`
+        : `採用當年的歷史數據，不是預測（${Object.entries(era.history.gapChange).map(([d, v]) => `${d} ${Object.keys(v)[0]}–${Object.keys(v).at(-1)}`).join("、")}；範圍外維持不變）。其他維度沒有合適數據，維持基準分。`}</div>
     </div>` : ""}
     ${proxyRows}
     ${(snap.breakdown.contagionEvents && snap.breakdown.contagionEvents.length) ? markup`
@@ -1438,6 +1440,7 @@ function renderBacktestCard(era) {
     .map(([cat, w]) => markup`<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono">${cat}: <strong style="color:${w >= 1 ? '#10b981' : '#f59e0b'}">${w.toFixed(2)}x</strong></span>`);
 
   setMarkup(el, markup`
+    ${era.history ? markup`<div class="text-[11px]" style="color:#f59e0b">這組基準分數是編製值，沒有原始數值可查，部分與現在採用的歷史數據方向相反。誤差只供參考，不代表模型準確度。</div>` : ""}
     <div class="grid grid-cols-3 gap-1.5 text-center font-mono">
       <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
         <div class="text-[var(--muted-foreground)]">靜態 RMSE</div>

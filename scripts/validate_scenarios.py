@@ -68,6 +68,18 @@ def validate_scenario(path: Path) -> list[str]:
             if d not in DIMS or not isinstance(v, (int, float)) or not (-5 <= v <= 5):
                 errors.append(f"trend.gapPerYear.{d} must be a D1-D6 number in [-5, 5], got {v!r}")
 
+    history = data.get("history")
+    if history is not None:
+        if trend is not None:
+            errors.append("use either trend or history, not both")
+        for d, years in history.get("gapChange", {}).items():
+            if d not in DIMS or not isinstance(years, dict) or not years:
+                errors.append(f"history.gapChange.{d} must be a D1-D6 entry with at least one year")
+                continue
+            for y, v in years.items():
+                if not re.fullmatch(r"\d{4}", y) or not isinstance(v, (int, float)) or not (-100 <= v <= 100):
+                    errors.append(f"history.gapChange.{d}.{y} must be a year with a number in [-100, 100], got {v!r}")
+
     proxies = data["proxies"]
     if not isinstance(proxies, dict) or len(proxies) < 2:
         errors.append("proxies must define at least 2 entries (core actors)")
