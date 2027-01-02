@@ -23,6 +23,8 @@ const scenariosSrcDir = join(repoRoot, "scenarios");
 const webCoreDir = join(repoRoot, "web/core");
 const webScenariosDir = join(repoRoot, "web/scenarios");
 const webNewsDir = join(repoRoot, "web/news");
+const benchmarksSrcDir = join(repoRoot, "data/benchmarks");
+const webBenchmarksDir = join(repoRoot, "web/benchmarks");
 const newsCandidatesSrc = join(repoRoot, "data/news/latest_candidates.json");
 
 const checkOnly = process.argv.includes("--check");
@@ -109,6 +111,11 @@ function computeExpectedOutputs() {
     );
   }
 
+  // 4. Real-data benchmarks -> web/benchmarks/<scenarioId>.json
+  for (const file of readdirSync(benchmarksSrcDir).filter((f) => f.endsWith(".json")).sort()) {
+    outputs.set(join(webBenchmarksDir, file), readFileSync(join(benchmarksSrcDir, file), "utf8"));
+  }
+
   return outputs;
 }
 
@@ -131,15 +138,17 @@ if (checkOnly) {
   if (mismatches > 0) {
     process.exit(1);
   }
-  console.log(`[OK] web/core, web/scenarios & web/news are in sync (${expected.size} files verified).`);
+  console.log(`[OK] web/core, web/scenarios, web/news & web/benchmarks are in sync (${expected.size} files verified).`);
   process.exit(0);
 }
 
 rmSync(webCoreDir, { recursive: true, force: true });
 rmSync(webScenariosDir, { recursive: true, force: true });
 rmSync(webNewsDir, { recursive: true, force: true });
+rmSync(webBenchmarksDir, { recursive: true, force: true });
 mkdirSync(webCoreDir, { recursive: true });
 mkdirSync(webScenariosDir, { recursive: true });
+mkdirSync(webBenchmarksDir, { recursive: true });
 if (existsSync(newsCandidatesSrc)) {
   mkdirSync(webNewsDir, { recursive: true });
 }
@@ -149,5 +158,5 @@ for (const [targetPath, content] of expected.entries()) {
 }
 
 console.log(
-  `Built web bundle: ${expected.size} files written to web/core/, web/scenarios/, and web/news/.`
+  `Built web bundle: ${expected.size} files written to web/core/, web/scenarios/, web/news/, and web/benchmarks/.`
 );

@@ -1,4 +1,4 @@
-"""Tests for promoting reviewed news into a scenario. Run: npm run test:news"""
+"""Tests for promoting reviewed news into a scenario. Run: npm run test:data"""
 
 from __future__ import annotations
 

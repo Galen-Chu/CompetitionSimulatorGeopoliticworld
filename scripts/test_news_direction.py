@@ -1,4 +1,4 @@
-"""Tests for headline direction and keyless scoring. Run: npm run test:news"""
+"""Tests for headline direction and keyless scoring. Run: npm run test:data"""
 
 from __future__ import annotations
 

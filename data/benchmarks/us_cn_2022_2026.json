@@ -1,0 +1,84 @@
+{
+  "scenarioId": "us_cn_2022_2026",
+  "retrievedAt": "2027-01-02",
+  "baseYear": 2022,
+  "pointsPerLog": 10,
+  "indicators": [
+    {
+      "id": "rd_spending",
+      "dim": "D1",
+      "label": "研發支出總額",
+      "unit": "constant 2021 international $",
+      "source": "World Bank WDI GB.XPD.RSDV.GD.ZS × NY.GDP.MKTP.PP.KD",
+      "sourceUrl": "https://data.worldbank.org/indicator/GB.XPD.RSDV.GD.ZS",
+      "valuesA": {
+        "2022": 846729627352.0,
+        "2023": 860293491667.0
+      },
+      "valuesB": {
+        "2022": 757349949174.0,
+        "2023": 824861897020.0
+      }
+    },
+    {
+      "id": "gdp_ppp",
+      "dim": "D2",
+      "label": "實質 GDP（購買力平價）",
+      "unit": "constant 2021 international $",
+      "source": "World Bank WDI NY.GDP.MKTP.PP.KD",
+      "sourceUrl": "https://data.worldbank.org/indicator/NY.GDP.MKTP.PP.KD",
+      "valuesA": {
+        "2022": 24324531017265.6,
+        "2023": 25038301109944.3,
+        "2024": 25737667720036.6,
+        "2025": 26293957026094.1
+      },
+      "valuesB": {
+        "2022": 30360791708721.5,
+        "2023": 32005133203215.4,
+        "2024": 33592044935145.6,
+        "2025": 35258193185759.3
+      }
+    },
+    {
+      "id": "electricity",
+      "dim": "D3",
+      "label": "發電量",
+      "unit": "TWh",
+      "source": "Our World in Data energy dataset",
+      "sourceUrl": "https://github.com/owid/energy-data",
+      "valuesA": {
+        "2022": 4286.89,
+        "2023": 4253.91,
+        "2024": 4391.02,
+        "2025": 4519.79
+      },
+      "valuesB": {
+        "2022": 8848.71,
+        "2023": 9456.45,
+        "2024": 10086.88,
+        "2025": 10583.36
+      }
+    },
+    {
+      "id": "military_spending",
+      "dim": "D4",
+      "label": "軍費",
+      "unit": "current US$",
+      "source": "World Bank WDI MS.MIL.XPND.CD (SIPRI)",
+      "sourceUrl": "https://data.worldbank.org/indicator/MS.MIL.XPND.CD",
+      "valuesA": {
+        "2022": 860692200000.0,
+        "2023": 916014700000.0,
+        "2024": 1004901000000.0,
+        "2025": 954387000000.0
+      },
+      "valuesB": {
+        "2022": 291568533678.946,
+        "2023": 296256209139.085,
+        "2024": 311900350600.815,
+        "2025": 335524155624.44
+      }
+    }
+  ]
+}
