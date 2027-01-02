@@ -55,6 +55,25 @@
         "B": { "$ref": "#/$defs/dimensionScores" }
       }
     },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Recorded long-term change of the A-minus-B score gap for scenarios set in the past, by the end of each year. Use either history or trend.",
+      "required": ["source", "gapChange"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "gapChange": {
+          "type": "object",
+          "propertyNames": { "enum": ["D1", "D2", "D3", "D4", "D5", "D6"] },
+          "additionalProperties": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": { "pattern": "^[0-9]{4}$" },
+            "additionalProperties": { "type": "number", "minimum": -100, "maximum": 100 }
+          }
+        }
+      }
+    },
     "trend": {
       "type": "object",
       "additionalProperties": false,

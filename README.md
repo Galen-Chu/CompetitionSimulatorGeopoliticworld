@@ -7,11 +7,11 @@
 一個**純邏輯與視圖解耦（UI-agnostic）**、可插拔劇本的**多極／雙極大國競爭數據模型與模擬引擎**。
 
 同時面向三大應用場景：
-1. **真實世界即時新聞與歷史回測（方向 A ＋ v2.1）**：追蹤「中美博弈（2022–2030）」、「美蘇冷戰 1.0（1947–1991）」與「美日半導體貿易戰（1980–1995）」，內建 **每日 GDELT 2.0 ＋ 跨立場 RSS 即時新聞掃描、雙模式評分（`GEMINI_API_KEY`／零金鑰規則降級）與自動審查 PR**，以及**無洩漏閉環後設校正（冷戰 RMSE `-9.41%`、美日 `-10.76%`）**。
+1. **真實世界即時新聞與歷史回測（方向 A ＋ v2.1）**：追蹤「中美博弈（2022–2030）」、「美蘇冷戰 1.0（1947–1991）」與「美日半導體貿易戰（1980–1995）」，內建 **每日 GDELT 2.0 ＋ 跨立場 RSS 即時新聞掃描、雙模式評分（`GEMINI_API_KEY`／零金鑰規則降級）與自動審查 PR**，以及**無洩漏閉環後設校正（冷戰 RMSE `-11.43%`、美日 `-4.94%`，錨點為編製值）**。
 2. **可玩策略遊戲模組與跨引擎 SDK（方向 B）**：內建 [`SimulationSession`](packages/core/src/session.ts) 回合狀態機、**7 張行動點（AP）戰略卡牌與 5 種終局勝利條件（[`game_rules.ts`](packages/core/src/game_rules.ts)）**、網頁端 **「大戰略對決模式」**，以及供 Python / Unity / Godot 串接的 **JSON-Lines Stdio RPC 橋接器（[`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs)）**。
 3. **多極板塊、二階供應鏈傳導與 2026–2030 多分支情境樹（v2.0 方向 C）**：支援歐盟／東協／全球南方 **第三勢力自主指數（`evaluateRegionalBlocs`）**、代理國 **二階供應鏈外溢網路（`networkLinks`）**，以及可一鍵載入對決模式續玩的 **2026–2030 三分支推演樹（基準／科技躍遷／第一島鏈危機）**。
 
-> **English Summary:** A zero-dependency, UI-agnostic multipolar & bipolar geopolitical rivalry engine and playable strategy game-mod SDK featuring daily real-time news ingestion (GDELT 2.0 + multi-perspective RSS + dual-mode Gemini/heuristic scoring + Live News Inbox), six power dimensions (`D1–D6`), 2nd-order supply-chain contagion (`networkLinks`), Third-Pole regional bloc autonomy, 2026–2030 multi-branch scenario trees, walk-forward closed-loop Meta-Calibration (`-9.41%` / `-10.76%` RMSE), AP-budgeted Playable Turn Mode, JSON-Lines stdio RPC bridge, and a unified 2D Equal Earth + 3D Globe web dashboard (`web/index.html`).
+> **English Summary:** A zero-dependency, UI-agnostic multipolar & bipolar geopolitical rivalry engine and playable strategy game-mod SDK featuring daily real-time news ingestion (GDELT 2.0 + multi-perspective RSS + dual-mode Gemini/heuristic scoring + Live News Inbox), six power dimensions (`D1–D6`), 2nd-order supply-chain contagion (`networkLinks`), Third-Pole regional bloc autonomy, 2026–2030 multi-branch scenario trees, walk-forward closed-loop Meta-Calibration (`-11.43%` / `-4.94%` RMSE against curated anchors), AP-budgeted Playable Turn Mode, JSON-Lines stdio RPC bridge, and a unified 2D Equal Earth + 3D Globe web dashboard (`web/index.html`).
 
 ---
 
@@ -24,10 +24,11 @@
   - [`scripts/score_news_events.py`](scripts/score_news_events.py)：**雙模式自動切換** — 於 GitHub Repository Secrets 設定 `GEMINI_API_KEY` 即啟用 Gemini API 結構化 JSON 三視角評分；未設定金鑰時自動使用零依賴規則引擎降級（並自動過濾 `L1` 口水雜訊、強制 `gamma=1` 與 Fix 3 單一管道防呆）。
   - [`.github/workflows/ingest-news.yml`](.github/workflows/ingest-news.yml) ＋ [`scripts/preview_news_impact.mjs`](scripts/preview_news_impact.mjs)：每日 10:00（台灣時間）自動掃描，僅在出現 `L2+` 新事件時開立附「美中六維分數變化預覽表」的審查 PR，並同步至網頁端 **「即時情報收件匣」** 供一鍵試算注入。
 - **真實資料管線、季度排程與閉環回測（v1.2–v1.4 方向 A）**：
-  - [`evaluateClosedLoopTimeline`](packages/core/src/calibration.ts) 與 [`runBacktestBenchmark`](packages/core/src/calibration.ts)：冷戰（7 錨點）與美日半導體戰（5 錨點）走步前向回測分別降低 RMSE **9.41%** 與 **10.76%**。
-    - 這兩組錨點是編製的 0–100 分數，專案內只記錄來源名稱，沒有原始數值與換算過程，改善幅度無法回溯查證。
+  - [`evaluateClosedLoopTimeline`](packages/core/src/calibration.ts) 與 [`runBacktestBenchmark`](packages/core/src/calibration.ts)：冷戰（7 錨點）與美日半導體戰（5 錨點）走步前向回測分別降低 RMSE **11.43%**（3.16 → 2.80）與 **4.94%**（2.26 → 2.15；但美日的 MAE 從 1.84 升到 2.00）。
+    - 這兩組錨點是編製的 0–100 分數，專案內只記錄來源名稱，沒有原始數值與換算過程，改善幅度無法回溯查證。部分錨點與真實數據方向相反：錨點認為蘇聯軍事在 1972、1979 年低於起始分，軍費數據則顯示蘇聯追上並超過美國。長期實力以真實數據為準，冷戰的靜態誤差因此由 1.94 升為 3.16。
   - **長期實力與新聞衝擊分開計分**：每個快照同時回傳長期實力（`totalStrengthA/B`，基準分加長期趨勢）、新聞衝擊（`totalShockA/B`，事件造成的短期局勢壓力）與兩者合計（`totalAbsA/B`）。只有長期實力以年度數據檢驗；新聞衝擊不代表國力預測。遊戲對戰使用合計分數。
   - **中美真實數據基準**：[`runRelativeBenchmark`](packages/core/src/benchmark.ts) 以 World Bank 與 Our World in Data 的年度數據，比對 2022 年以來中美差距的變化（D1–D4，取每年年底分數）。**長期實力 RMSE 0.43，優於「分數不變」對照的 0.75，10 個比較點中 8 個方向正確；** 但 D4（軍費）單獨看仍輸給對照。新聞衝擊單獨計為 1.72，合計為 1.39，兩者都比「分數不變」差。比較點很少，且換算比例（比值約變 10% 計 1 分）為假設值。
+  - **歷史數據**：冷戰與美日劇本以可選欄位 `history` 記錄當年真實數據換算的長期實力變化，是紀錄而非預測。冷戰為 D2 GDP（1947–1991）、D3 能源（1965–1991）、D4 軍費（1947–1988）；美日為 D1 專利、D2 GDP、D3 能源、D4 軍費（1980–1995）。範圍外維持不變，其他維度沒有合適數據，維持基準分。蘇聯軍費為估計值，1989 年起疑似更換估算方法，因此只用到 1988 年。不採用趨勢外推，因為測試中冷戰輸給「差距不變」，美日只略勝。
   - **長期趨勢**：劇本可選欄位 `trend` 依日期加上新聞未反映的緩慢變化，與新聞影響分開回傳（`trendGap`）。中美劇本的 D1–D4 以 2017–2022 年數據估計，不使用之後的數據；D5、D6 無合適數據，不加趨勢。2026–2030 推演會外推同一趨勢，超出已檢驗的 2023–2025 年範圍。更新基準資料後若趨勢改變，測試會提示同步修改劇本。
   - [`scripts/fetch_open_data.py`](scripts/fetch_open_data.py) ＋ [`.github/workflows/update-anchors.yml`](.github/workflows/update-anchors.yml)：每季自動抓取公開免金鑰 World Bank WDI 指標並發起審查 PR。
 - **可玩大戰略模式與跨引擎橋接 SDK（v1.3–v1.5 方向 B）**：
@@ -54,7 +55,7 @@ CompetitionSimulatorGeopoliticworld/
 │   │   ├── multipolar.ts       # 第三勢力板塊自主度與 2026-2030 多分支情境樹引擎
 │   │   └── index.ts            # Barrel export
 │   └── test/
-│       ├── engine.test.ts      # Node 22 原生測試套件 (22 項完整測試)
+│       ├── engine.test.ts      # Node 22 原生測試套件 (24 項完整測試)
 │       └── safe_html.test.mjs  # 網頁外部文字跳脫與 HTML 產生方式檢查
 ├── schemas/
 │   └── scenario.schema.json    # JSON Schema (Draft 2020-12) 劇本驗證規範
@@ -68,6 +69,7 @@ CompetitionSimulatorGeopoliticworld/
 ├── data/
 │   ├── anchors/latest_us_cn_anchors.json # 公開硬數據錨點快照 (每季自動更新)
 │   ├── benchmarks/us_cn_2022_2026.json   # 中美基準原始數值與來源
+│   ├── history/*.json                    # 冷戰與美日歷史數據原始數值與來源
 │   └── news/latest_candidates.json       # 每日自動擷取之中美 L2+ 候選事件收件匣
 ├── scripts/
 │   ├── build_web.mjs           # 零依賴編譯 packages/core -> web/core/ 並同步劇本與新聞收件匣
@@ -85,6 +87,9 @@ CompetitionSimulatorGeopoliticworld/
 │   ├── calibrate_weights.py    # Python 後設校正 CLI
 │   ├── run_backtest.mjs        # 閉環校正 RMSE / MAE 回測基準 CLI
 │   ├── fetch_benchmark.py      # 抓取中美基準的原始年度數據（失敗時不覆寫、不使用替代資料）
+│   ├── fetch_history.py        # 抓取冷戰與美日的歷史年度數據（不使用替代資料）
+│   ├── apply_history.mjs       # 將歷史數據換算後寫入劇本 (npm run history:apply)
+│   ├── test_fetch_history.py   # 歷史資料解析測試 (npm run test:data)
 │   ├── test_fetch_benchmark.py # 基準資料解析測試 (npm run test:data)
 │   ├── run_benchmark.mjs       # 中美真實數據基準報告 CLI
 │   ├── fetch_open_data.py      # 公開硬數據抓取與正規化 CLI
@@ -126,6 +131,9 @@ npm run backtest
 # 3b. 中美真實數據基準（更新資料後需重新執行 npm run build:web）
 npm run benchmark:uscn
 python3 scripts/fetch_benchmark.py
+
+# 3c. 更新冷戰與美日的歷史數據
+python3 scripts/fetch_history.py && npm run history:apply && npm run build:web
 
 # 4. 抓取公開硬數據（離線展示 / 即時 World Bank WDI API）
 python3 scripts/fetch_open_data.py --offline-demo

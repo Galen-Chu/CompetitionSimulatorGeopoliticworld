@@ -4,15 +4,37 @@ import { evaluateScenarioAt } from "./engine.js";
                      
               
                     
+              
                     
                          
                           
                      
+                  
                     
 
 /** ln(A / B) for one year; NaN when either side has no value. */
 function logRatio(indicator                    , year        )         {
   return Math.log(indicator.valuesA[year] / indicator.valuesB[year]);
+}
+
+/** Convert raw annual data to the change of the A-minus-B score gap since each series' first year. */
+export function historyFromData(data             )                  {
+  const gapChange                               = {};
+  for (const indicator of data.indicators) {
+    const years = Object.keys(indicator.valuesA).map(Number).sort();
+    const first = logRatio(indicator, years[0]);
+    gapChange[indicator.dim] = Object.fromEntries(
+      years.map((y) => {
+        const change = (logRatio(indicator, y) - first) * data.pointsPerLog;
+        if (!Number.isFinite(change)) throw new Error(`Indicator "${indicator.id}" has no usable ${y} value.`);
+        return [y, Math.round(change * 100) / 100 + 0];
+      })
+    );
+  }
+  return {
+    source: `data/history/${data.scenarioId}.json (${data.indicators.map((i) => i.source).join("; ")})`,
+    gapChange,
+  };
 }
 
 /**

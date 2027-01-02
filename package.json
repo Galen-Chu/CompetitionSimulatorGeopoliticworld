@@ -16,6 +16,7 @@
     "validate:scenarios": "python3 scripts/validate_scenarios.py",
     "calibrate:demo": "python3 scripts/calibrate_weights.py --demo",
     "backtest": "node scripts/run_backtest.mjs",
+    "history:apply": "node scripts/apply_history.mjs",
     "benchmark:uscn": "node scripts/run_benchmark.mjs",
     "backtest:usjp": "node scripts/run_backtest.mjs scenarios/us_jp_1980_1995.json",
     "fetch:anchors:demo": "python3 scripts/fetch_open_data.py --offline-demo",

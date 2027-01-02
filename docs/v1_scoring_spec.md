@@ -52,7 +52,7 @@ $$\text{RawImpact}_{c,d}(e) = \text{Dir}_{c,d} \times S_{\text{level}} \times M_
 * **絕對國力軌（Absolute Score, `0–100`）**：套用溫和邊界阻尼 $f_{\text{sat}}$ 防止爆破上限：
   $$f_{\text{sat}}(P, \text{Dir}) = \begin{cases} \max\!\left(0.45,\; \dfrac{100 - P}{12}\right), & \text{if } \text{Dir} > 0 \text{ and } P > 88 \\[6pt] \max\!\left(0.45,\; \dfrac{P}{12}\right), & \text{if } \text{Dir} < 0 \text{ and } P < 12 \\[6pt] 1.0, & \text{otherwise} \end{cases}$$
 
-* **長期實力與新聞衝擊**：絕對分數同時拆成兩部分回傳。長期實力＝基準分加上劇本的 `trend`，用年度數據檢驗；新聞衝擊＝絕對分數減長期實力，代表事件造成的短期壓力，不是國力預測。
+* **長期實力與新聞衝擊**：絕對分數同時拆成兩部分回傳。長期實力＝基準分加上劇本的 `trend`（推估趨勢，用年度數據檢驗）或 `history`（當年的歷史數據）；新聞衝擊＝絕對分數減長期實力，代表事件造成的短期壓力，不是國力預測。
 
 ### 3.3 修正 2：賽局型態標籤（Regime Tagging）防雙輸誤判
 每則事件在系統中強制標註 `regime`：

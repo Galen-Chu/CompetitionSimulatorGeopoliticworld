@@ -52,6 +52,32 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+/** Year-end values, interpolated in between and held constant outside the recorded years. */
+function valueAt(byYear: Record<string, number>, date: string): number {
+  let before: { date: string; value: number } | undefined;
+  for (const year of Object.keys(byYear).sort()) {
+    const point = { date: `${year}-12-31`, value: byYear[year] };
+    if (point.date >= date) {
+      if (!before) return point.value;
+      const share = daysBetween(before.date, date) / daysBetween(before.date, point.date);
+      return before.value + (point.value - before.value) * share;
+    }
+    before = point;
+  }
+  return before?.value ?? 0;
+}
+
+/** Change of the A-minus-B gap since the base scores that comes from the trend or history. */
+function longTermGap(scenario: ScenarioDefinition, date: string): DimensionScores {
+  const gap: DimensionScores = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0 };
+  const years = scenario.trend ? daysBetween(scenario.trend.startDate, date) / 365.25 : 0;
+  for (const dimId of DIMENSION_IDS) {
+    const recorded = scenario.history?.gapChange[dimId];
+    gap[dimId] = recorded ? valueAt(recorded, date) : (scenario.trend?.gapPerYear[dimId] ?? 0) * years;
+  }
+  return gap;
+}
+
 /**
  * Evaluate a bipolar scenario deterministically at event index `idx`.
  *
@@ -258,22 +284,19 @@ export function evaluateScenarioAt(
     }
   }
 
-  // Long-term trend: added after the events so that it never changes how news is scored
-  const trendGap: DimensionScores = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0 };
+  // Long-term strength: added after the events so that it never changes how news is scored
+  const strengthGap = longTermGap(scenario, currentDate);
   const strengthA: DimensionScores = { ...scenario.baseScores.A };
   const strengthB: DimensionScores = { ...scenario.baseScores.B };
-  if (scenario.trend) {
-    const years = daysBetween(scenario.trend.startDate, currentDate) / 365.25;
-    for (const dimId of DIMENSION_IDS) {
-      const gap = (scenario.trend.gapPerYear[dimId] ?? 0) * years;
-      trendGap[dimId] = gap;
-      strengthA[dimId] = clamp(strengthA[dimId] + gap / 2, 5, 99);
-      strengthB[dimId] = clamp(strengthB[dimId] - gap / 2, 5, 99);
-      absA[dimId] = clamp(absA[dimId] + gap / 2, 5, 99);
-      absB[dimId] = clamp(absB[dimId] - gap / 2, 5, 99);
-      relDeltaA[dimId] += gap / 2;
-      relDeltaB[dimId] -= gap / 2;
-    }
+  for (const dimId of DIMENSION_IDS) {
+    const half = strengthGap[dimId] / 2;
+    if (half === 0) continue;
+    strengthA[dimId] = clamp(strengthA[dimId] + half, 5, 99);
+    strengthB[dimId] = clamp(strengthB[dimId] - half, 5, 99);
+    absA[dimId] = clamp(absA[dimId] + half, 5, 99);
+    absB[dimId] = clamp(absB[dimId] - half, 5, 99);
+    relDeltaA[dimId] += half;
+    relDeltaB[dimId] -= half;
   }
 
   // Weighted Composite Absolute & Relative Base=100
@@ -304,7 +327,7 @@ export function evaluateScenarioAt(
     lastAnchorDate,
     absA,
     absB,
-    trendGap,
+    strengthGap,
     strengthA,
     strengthB,
     totalStrengthA: strA / wSum,
