@@ -61,7 +61,8 @@ export function evaluateScenarioAt(
 
   const clampedIdx = clamp(Math.trunc(idx), 0, events.length - 1);
   const currentEvent = events[clampedIdx];
-  const currentDate = currentEvent.date;
+  const currentDate =
+    options.asOf && options.asOf > currentEvent.date ? options.asOf : currentEvent.date;
   const leverageScale = options.proxyLeverageScale ?? 0.65;
   const catWeights = options.categoryWeights ?? {};
 
@@ -245,6 +246,20 @@ export function evaluateScenarioAt(
     }
   }
 
+  // Long-term trend: added after the events so that it never changes how news is scored
+  const trendGap                  = { D1: 0, D2: 0, D3: 0, D4: 0, D5: 0, D6: 0 };
+  if (scenario.trend) {
+    const years = daysBetween(scenario.trend.startDate, currentDate) / 365.25;
+    for (const dimId of DIMENSION_IDS) {
+      const gap = (scenario.trend.gapPerYear[dimId] ?? 0) * years;
+      trendGap[dimId] = gap;
+      absA[dimId] = clamp(absA[dimId] + gap / 2, 5, 99);
+      absB[dimId] = clamp(absB[dimId] - gap / 2, 5, 99);
+      relDeltaA[dimId] += gap / 2;
+      relDeltaB[dimId] -= gap / 2;
+    }
+  }
+
   // Weighted Composite Absolute & Relative Base=100
   const dimWeights = options.dimensionWeights ?? {};
   let wSum = 0;
@@ -269,6 +284,7 @@ export function evaluateScenarioAt(
     lastAnchorDate,
     absA,
     absB,
+    trendGap,
     totalAbsA: compA / wSum,
     totalAbsB: compB / wSum,
     relIdxA: 100 + (relSumA / wSum) * 1.6,

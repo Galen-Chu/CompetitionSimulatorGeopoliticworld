@@ -34,6 +34,20 @@
       "D6": 73
     }
   },
+  "trend": {
+    "startDate": "2022-12-31",
+    "estimatedFrom": [
+      2017,
+      2022
+    ],
+    "source": "data/benchmarks/us_cn_2022_2026.json (World Bank WDI, Our World in Data)",
+    "gapPerYear": {
+      "D1": -0.27,
+      "D2": -0.3,
+      "D3": -0.52,
+      "D4": -0.09
+    }
+  },
   "proxies": {
     "USA": {
       "name": "美國",

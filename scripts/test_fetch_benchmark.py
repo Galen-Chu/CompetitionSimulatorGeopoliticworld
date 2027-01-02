@@ -22,7 +22,7 @@ class FetchBenchmark(unittest.TestCase):
             parse_world_bank('[{"message":[{"value":"The indicator was not found."}]}]')
 
     def test_owid_filters_country_year_and_blanks(self) -> None:
-        body = "iso_code,year,x\nUSA,2021,1\nUSA,2022,5\nCHN,2022,7\nCHN,2023,\nFRA,2022,9\n"
+        body = "iso_code,year,x\nUSA,2016,1\nUSA,2022,5\nCHN,2022,7\nCHN,2023,\nFRA,2022,9\n"
         self.assertEqual(parse_owid(body, "x"), {"USA": {"2022": 5.0}, "CHN": {"2022": 7.0}})
 
     def test_rd_spending_is_share_of_gdp(self) -> None:
@@ -30,11 +30,14 @@ class FetchBenchmark(unittest.TestCase):
         share = {"USA": {"2022": 3.0, "2023": 3.0}, "CHN": {"2022": 2.0}}
         self.assertEqual(rd_spending(share, gdp), {"USA": {"2022": 30.0}, "CHN": {"2022": 40.0}})
 
-    def test_indicator_keeps_shared_years_and_needs_the_base_year(self) -> None:
-        series = {"USA": {"2022": 1.0, "2023": 2.0, "2024": 3.0}, "CHN": {"2022": 1.0, "2023": 2.0}}
-        self.assertEqual(list(make_indicator(series, id="x")["valuesA"]), ["2022", "2023"])
-        with self.assertRaises(ValueError):
-            make_indicator({"USA": {"2023": 1.0}, "CHN": {"2023": 1.0}}, id="x")
+    def test_indicator_keeps_shared_years_and_needs_every_trend_year(self) -> None:
+        shared = {str(y): 1.0 for y in range(2017, 2024)}
+        series = {"USA": {**shared, "2024": 3.0}, "CHN": dict(shared)}
+        self.assertEqual(list(make_indicator(series, id="x")["valuesA"]), list(shared))
+        for year in ("2019", "2022", "2023"):
+            gap = {y: v for y, v in shared.items() if y != year}
+            with self.assertRaisesRegex(ValueError, year):
+                make_indicator({"USA": shared, "CHN": gap}, id="x")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 // Auto-generated from packages/core/src by scripts/build_web.mjs — DO NOT EDIT DIRECTLY.
-import { evaluateFullTimeline } from "./engine.js";
+import { evaluateScenarioAt } from "./engine.js";
              
+                     
               
                     
                     
@@ -9,13 +10,39 @@ import { evaluateFullTimeline } from "./engine.js";
                      
                     
 
+/** ln(A / B) for one year; NaN when either side has no value. */
+function logRatio(indicator                    , year        )         {
+  return Math.log(indicator.valuesA[year] / indicator.valuesB[year]);
+}
+
+/**
+ * Yearly change of the A-minus-B score gap: least-squares slope of ln(A / B) over
+ * `trendYears`, in score points. Uses no data after the last of those years.
+ */
+export function estimateTrend(benchmark                   , indicator                    )         {
+  const [from, to] = benchmark.trendYears;
+  const mid = (from + to) / 2;
+  let num = 0;
+  let den = 0;
+  for (let year = from; year <= to; year++) {
+    num += (year - mid) * logRatio(indicator, year);
+    den += (year - mid) ** 2;
+  }
+  const slope = (num / den) * benchmark.pointsPerLog;
+  if (!Number.isFinite(slope)) {
+    throw new Error(`Indicator "${indicator.id}" needs a value for every year from ${from} to ${to}.`);
+  }
+  return slope;
+}
+
 /**
  * Compare the simulated A-minus-B gap with real annual data.
  *
  * Both sides of the comparison are changes, not levels: the data side is the change in
  * ln(A / B) since `baseYear`, scaled by `pointsPerLog`; the model side is the change in
- * the score gap since the scenario's base scores. `noChangeRmse` is the error of a
- * forecast that never moves, which a useful model has to beat.
+ * the score gap since the scenario's base scores, read at the end of each year so that
+ * it does not depend on how recently the last event happened. `noChangeRmse` is the
+ * error of a forecast that never moves, which a useful model has to beat.
  */
 export function runRelativeBenchmark(
   scenario                    ,
@@ -25,47 +52,51 @@ export function runRelativeBenchmark(
   if (benchmark.scenarioId !== scenario.id) {
     throw new Error(`Benchmark is for "${benchmark.scenarioId}", not "${scenario.id}".`);
   }
-  const timeline = evaluateFullTimeline(scenario, options);
   const points                           = [];
 
   for (const indicator of benchmark.indicators) {
     const dim              = indicator.dim;
-    const logRatio = (year        )         =>
-      Math.log(indicator.valuesA[year] / indicator.valuesB[year]);
-    const base = logRatio(String(benchmark.baseYear));
+    const base = logRatio(indicator, benchmark.baseYear);
     if (!Number.isFinite(base)) {
       throw new Error(`Indicator "${indicator.id}" has no usable ${benchmark.baseYear} value.`);
     }
     const baseGap = scenario.baseScores.A[dim] - scenario.baseScores.B[dim];
 
-    for (const year of Object.keys(indicator.valuesA).sort()) {
-      if (Number(year) <= benchmark.baseYear || !Number.isFinite(logRatio(year))) continue;
-      // Annual data is compared with the last snapshot of that year; skip years without events.
-      const snap = timeline.filter((s) => s.event.date.startsWith(`${year}-`)).at(-1);
-      if (!snap) continue;
-      const observedChange = (logRatio(year) - base) * benchmark.pointsPerLog;
+    for (const year of Object.keys(indicator.valuesA).map(Number).sort()) {
+      if (year <= benchmark.baseYear || !Number.isFinite(logRatio(indicator, year))) continue;
+      const asOf = `${year}-12-31`;
+      const idx = scenario.events.filter((e) => e.date <= asOf).length - 1;
+      if (idx < 0) continue;
+      const snap = evaluateScenarioAt(scenario, idx, { ...options, asOf });
+      const observedChange = (logRatio(indicator, year) - base) * benchmark.pointsPerLog;
       const modelChange = snap.absA[dim] - snap.absB[dim] - baseGap;
+      const trendChange = snap.trendGap[dim];
       points.push({
         indicatorId: indicator.id,
         dim,
-        year: Number(year),
-        eventId: snap.event.id,
+        year,
         observedChange,
         modelChange,
+        trendChange,
+        newsChange: modelChange - trendChange,
         directionMatches: Math.sign(observedChange) === Math.sign(modelChange),
       });
     }
   }
 
-  const rmse = (errors          )         =>
-    errors.length ? Math.sqrt(errors.reduce((sum, e) => sum + e * e, 0) / errors.length) : 0;
-  const modelRmse = rmse(points.map((p) => p.modelChange - p.observedChange));
-  const noChangeRmse = rmse(points.map((p) => p.observedChange));
+  const rmse = (predict                                       )         =>
+    points.length
+      ? Math.sqrt(points.reduce((sum, p) => sum + (predict(p) - p.observedChange) ** 2, 0) / points.length)
+      : 0;
+  const modelRmse = rmse((p) => p.modelChange);
+  const noChangeRmse = rmse(() => 0);
 
   return {
     scenarioId: scenario.id,
     points,
     modelRmse,
+    trendRmse: rmse((p) => p.trendChange),
+    newsRmse: rmse((p) => p.newsChange),
     noChangeRmse,
     directionHits: points.filter((p) => p.directionMatches).length,
     beatsNoChange: points.length > 0 && modelRmse < noChangeRmse,

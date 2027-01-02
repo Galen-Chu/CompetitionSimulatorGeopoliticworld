@@ -119,6 +119,19 @@ export interface CalibrationScenarioConfig {
   items: CalibrationCategoryItem[];
 }
 
+/**
+ * Slow structural change that news events do not carry, estimated from annual data.
+ * Applied from `startDate` on and split evenly between the two sides.
+ */
+export interface ScenarioTrend {
+  startDate: string;
+  /** First and last data year of the estimate. */
+  estimatedFrom: [number, number];
+  source: string;
+  /** Yearly change of the A-minus-B score gap; omitted dimensions have no trend. */
+  gapPerYear: Partial<DimensionScores>;
+}
+
 export interface ScenarioDefinition {
   id: string;
   schemaVersion: string;
@@ -131,6 +144,7 @@ export interface ScenarioDefinition {
     A: DimensionScores;
     B: DimensionScores;
   };
+  trend?: ScenarioTrend;
   proxies: Record<string, ProxyCountryDefinition>;
   events: GeopoliticalEvent[];
   calibration?: CalibrationScenarioConfig;
@@ -149,6 +163,8 @@ export interface EvaluationOptions {
   categoryWeights?: Record<string, number>;
   /** Proxy leverage global scaling factor (default 0.65). */
   proxyLeverageScale?: number;
+  /** ISO date to score at, if later than the selected event (default: the event's own date). */
+  asOf?: string;
 }
 
 export interface EventDimensionBreakdown {
@@ -187,6 +203,8 @@ export interface PowerSnapshot {
   /** Soft-capped absolute scores (0-100) per dimension. */
   absA: DimensionScores;
   absB: DimensionScores;
+  /** Part of the A-minus-B gap that comes from `scenario.trend`, already included above. */
+  trendGap: DimensionScores;
   /** Weighted composite absolute scores (0-100). */
   totalAbsA: number;
   totalAbsB: number;
@@ -465,6 +483,8 @@ export interface RelativeBenchmark {
   scenarioId: string;
   retrievedAt: string;
   baseYear: number;
+  /** First and last data year used to estimate the long-term trend. */
+  trendYears: [number, number];
   /** Score points per unit change in ln(A / B); an assumption, not an estimate. */
   pointsPerLog: number;
   indicators: BenchmarkIndicator[];
@@ -474,9 +494,11 @@ export interface RelativeBenchmarkPoint {
   indicatorId: string;
   dim: DimensionId;
   year: number;
-  eventId: string;
   observedChange: number;
+  /** Model total at the end of the year: trend plus news. */
   modelChange: number;
+  trendChange: number;
+  newsChange: number;
   directionMatches: boolean;
 }
 
@@ -484,6 +506,8 @@ export interface RelativeBenchmarkResult {
   scenarioId: string;
   points: RelativeBenchmarkPoint[];
   modelRmse: number;
+  trendRmse: number;
+  newsRmse: number;
   /** Error of a forecast in which nothing ever changes. */
   noChangeRmse: number;
   directionHits: number;

@@ -60,6 +60,14 @@ def validate_scenario(path: Path) -> list[str]:
             if not isinstance(v, (int, float)) or not (0 <= v <= 100):
                 errors.append(f"baseScores.{side_code}.{d} must be in [0, 100], got {v!r}")
 
+    trend = data.get("trend")
+    if trend is not None:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(trend.get("startDate", ""))):
+            errors.append(f"trend.startDate must be YYYY-MM-DD, got {trend.get('startDate')!r}")
+        for d, v in trend.get("gapPerYear", {}).items():
+            if d not in DIMS or not isinstance(v, (int, float)) or not (-5 <= v <= 5):
+                errors.append(f"trend.gapPerYear.{d} must be a D1-D6 number in [-5, 5], got {v!r}")
+
     proxies = data["proxies"]
     if not isinstance(proxies, dict) or len(proxies) < 2:
         errors.append("proxies must define at least 2 entries (core actors)")

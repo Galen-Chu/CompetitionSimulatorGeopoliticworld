@@ -55,6 +55,35 @@
         "B": { "$ref": "#/$defs/dimensionScores" }
       }
     },
+    "trend": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Long-term change of the A-minus-B score gap that news events do not carry, applied from startDate on and split evenly between the sides.",
+      "required": ["startDate", "estimatedFrom", "source", "gapPerYear"],
+      "properties": {
+        "startDate": { "type": "string", "format": "date" },
+        "estimatedFrom": {
+          "type": "array",
+          "description": "First and last data year of the estimate.",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "source": { "type": "string", "minLength": 1 },
+        "gapPerYear": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "D1": { "type": "number", "minimum": -5, "maximum": 5 },
+            "D2": { "type": "number", "minimum": -5, "maximum": 5 },
+            "D3": { "type": "number", "minimum": -5, "maximum": 5 },
+            "D4": { "type": "number", "minimum": -5, "maximum": 5 },
+            "D5": { "type": "number", "minimum": -5, "maximum": 5 },
+            "D6": { "type": "number", "minimum": -5, "maximum": 5 }
+          }
+        }
+      }
+    },
     "proxies": {
       "type": "object",
       "minProperties": 2,

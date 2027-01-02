@@ -25,6 +25,7 @@ import {
   injectEvent,
   runAutoMatch,
   runBacktestBenchmark,
+  estimateTrend,
   runRelativeBenchmark,
   runMetaCalibration,
   saturationFactor,
@@ -423,50 +424,96 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     }
   });
 
-  it("Relative benchmark: compares gap changes with real data and a no-change forecast", () => {
+  const benchmarkWithRatio = (later: number): RelativeBenchmark => ({
+    scenarioId: usCn.id,
+    retrievedAt: "2027-01-01",
+    baseYear: 2022,
+    trendYears: [2020, 2022],
+    pointsPerLog: 10,
+    indicators: [
+      {
+        id: "x",
+        dim: "D4",
+        label: "x",
+        unit: "x",
+        source: "x",
+        sourceUrl: "https://example.org",
+        valuesA: { "2020": 100, "2021": 110, "2022": 121, "2023": 121 * later },
+        valuesB: { "2020": 50, "2021": 50, "2022": 50, "2023": 50 },
+      },
+    ],
+  });
+
+  it("Relative benchmark: compares year-end gap changes with real data and a no-change forecast", () => {
     const scenario: ScenarioDefinition = {
       ...usCn,
+      trend: undefined,
       events: [
         {
           ...usCn.events[0],
-          date: "2023-12-31",
+          date: "2023-01-31",
           level: "L4",
           impacts: [{ dim: "D4", gamma: 1, dirA: 1, sigA: 1, dirB: -1, sigB: 1 }],
           proxyShifts: [],
         },
       ],
     };
-    const withRatio = (later: number): RelativeBenchmark => ({
-      scenarioId: scenario.id,
-      retrievedAt: "2027-01-01",
-      baseYear: 2022,
-      pointsPerLog: 10,
-      indicators: [
-        {
-          id: "x",
-          dim: "D4",
-          label: "x",
-          unit: "x",
-          source: "x",
-          sourceUrl: "https://example.org",
-          valuesA: { "2022": 100, "2023": 100 * later, "2024": 100 },
-          valuesB: { "2022": 50, "2023": 50, "2024": 50 },
-        },
-      ],
-    });
 
-    const gain = runRelativeBenchmark(scenario, withRatio(Math.E));
-    assert.equal(gain.points.length, 1); // 2024 has no event to compare with
+    const gain = runRelativeBenchmark(scenario, benchmarkWithRatio(Math.E));
+    assert.equal(gain.points.length, 1);
     assert.ok(Math.abs(gain.points[0].observedChange - 10) < 1e-9);
     assert.ok(Math.abs(gain.noChangeRmse - 10) < 1e-9);
-    assert.ok(gain.points[0].modelChange > 0);
+    const yearEnd = evaluateScenarioAt(scenario, 0, { asOf: "2023-12-31" });
+    const baseGap = scenario.baseScores.A.D4 - scenario.baseScores.B.D4;
+    assert.equal(gain.points[0].newsChange, yearEnd.absA.D4 - yearEnd.absB.D4 - baseGap);
+    const eventDay = evaluateScenarioAt(scenario, 0);
+    assert.ok(yearEnd.absA.D4 < eventDay.absA.D4, "news should have decayed by year end");
     assert.equal(gain.directionHits, 1);
     assert.equal(gain.beatsNoChange, true);
 
-    const loss = runRelativeBenchmark(scenario, withRatio(1 / Math.E));
+    const loss = runRelativeBenchmark(scenario, benchmarkWithRatio(1 / Math.E));
     assert.equal(loss.directionHits, 0);
     assert.equal(loss.beatsNoChange, false);
-    assert.throws(() => runRelativeBenchmark(coldWar, withRatio(1)), /not "cold_war/);
+    assert.throws(() => runRelativeBenchmark(coldWar, benchmarkWithRatio(1)), /not "cold_war/);
+  });
+
+  it("Trend: estimate ignores years after the estimation window", () => {
+    const expected = 10 * Math.log(1.1);
+    for (const later of [0.1, 1, 10]) {
+      const data = benchmarkWithRatio(later);
+      assert.ok(Math.abs(estimateTrend(data, data.indicators[0]) - expected) < 1e-9);
+    }
+  });
+
+  it("Trend: grows with time, splits evenly and leaves news scoring unchanged", () => {
+    const withTrend: ScenarioDefinition = {
+      ...usCn,
+      trend: { startDate: "2022-12-31", estimatedFrom: [2017, 2022], source: "x", gapPerYear: { D2: -1 } },
+    };
+    const plain: ScenarioDefinition = { ...usCn, trend: undefined };
+    const last = usCn.events.length - 1;
+    const a = evaluateScenarioAt(withTrend, last, { asOf: "2026-12-31" });
+    const b = evaluateScenarioAt(plain, last, { asOf: "2026-12-31" });
+    assert.ok(Math.abs(a.trendGap.D2 + 4) < 0.01);
+    assert.ok(Math.abs(a.absA.D2 - b.absA.D2 - a.trendGap.D2 / 2) < 1e-9);
+    assert.ok(Math.abs(a.absB.D2 - b.absB.D2 + a.trendGap.D2 / 2) < 1e-9);
+    assert.equal(a.absA.D1, b.absA.D1);
+    assert.deepEqual(a.proxies, b.proxies);
+    assert.ok(evaluateScenarioAt(withTrend, 0).trendGap.D2 === 0); // before startDate
+  });
+
+  it("Trend: the US-China scenario uses exactly what the committed data gives", () => {
+    const data = JSON.parse(
+      readFileSync(resolve(repoRoot, "data/benchmarks/us_cn_2022_2026.json"), "utf8")
+    ) as RelativeBenchmark;
+    assert.ok(data.trendYears[1] <= data.baseYear);
+    assert.deepEqual(usCn.trend?.estimatedFrom, data.trendYears);
+    assert.equal(usCn.trend?.startDate, `${data.baseYear}-12-31`);
+    assert.deepEqual(
+      usCn.trend?.gapPerYear,
+      Object.fromEntries(data.indicators.map((i) => [i.dim, Number(estimateTrend(data, i).toFixed(2))])),
+      "update trend.gapPerYear in scenarios/us_cn_2022_2026.json after refreshing the data"
+    );
   });
 
   it("Relative benchmark: the committed US-China data covers D1-D4", () => {

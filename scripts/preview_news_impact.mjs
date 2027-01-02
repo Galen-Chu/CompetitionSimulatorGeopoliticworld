@@ -26,7 +26,9 @@ const scenarioPath = resolve(repoRoot, "scenarios/us_cn_2022_2026.json");
 
 const payload = JSON.parse(readFileSync(candidatesPath, "utf8"));
 const baseScenario = JSON.parse(readFileSync(scenarioPath, "utf8"));
-const baseSnap = evaluateScenarioAt(baseScenario, baseScenario.events.length - 1);
+// Score the baseline on the same date, so that decay and trend are not counted as news impact.
+const baselineAt = (asOf) =>
+  evaluateScenarioAt(baseScenario, baseScenario.events.length - 1, { asOf });
 
 const previews = [];
 let combinedScenario = baseScenario;
@@ -35,6 +37,7 @@ for (const item of payload.candidates ?? []) {
   const ev = item.event;
   const singleScenario = injectEvent(baseScenario, ev);
   const singleSnap = evaluateScenarioAt(singleScenario, singleScenario.events.length - 1);
+  const baseSnap = baselineAt(singleSnap.event.date);
   combinedScenario = injectEvent(combinedScenario, ev);
 
   previews.push({
@@ -58,6 +61,7 @@ for (const item of payload.candidates ?? []) {
 }
 
 const combinedSnap = evaluateScenarioAt(combinedScenario, combinedScenario.events.length - 1);
+const baseSnap = baselineAt(combinedSnap.event.date);
 const report = {
   generatedAt: payload.generatedAt,
   scorerEngine: payload.scorerEngine,

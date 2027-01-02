@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 BASE_YEAR = 2022
+TREND_YEARS = (2017, 2022)  # the trend must not use data after the base year
 POINTS_PER_LOG = 10
 SIDES = {"USA": "valuesA", "CHN": "valuesB"}
 USER_AGENT = "CompetitionSimulatorGeopoliticworld/2.1"
@@ -54,7 +55,7 @@ def parse_world_bank(body: str) -> Series:
 def parse_owid(body: str, column: str) -> Series:
     out: Series = {iso: {} for iso in SIDES}
     for row in csv.DictReader(io.StringIO(body)):
-        if row["iso_code"] in out and int(row["year"]) >= BASE_YEAR and row[column]:
+        if row["iso_code"] in out and int(row["year"]) >= TREND_YEARS[0] and row[column]:
             out[row["iso_code"]][row["year"]] = float(row[column])
     return out
 
@@ -69,8 +70,10 @@ def rd_spending(share_of_gdp: Series, gdp: Series) -> Series:
 def make_indicator(series: Series, **meta: str) -> dict[str, Any]:
     """Keep only years that both sides report, so every stored value can be compared."""
     years = sorted(set(series["USA"]) & set(series["CHN"]))
-    if str(BASE_YEAR) not in years or len(years) < 2:
-        raise ValueError(f"{meta['id']}: needs {BASE_YEAR} and a later year for both countries, got {years}")
+    needed = [str(y) for y in range(TREND_YEARS[0], BASE_YEAR + 2)]
+    missing = [y for y in needed if y not in years]
+    if missing:
+        raise ValueError(f"{meta['id']}: both countries need a value for {', '.join(missing)}")
     return {**meta, **{key: {y: series[iso][y] for y in years} for iso, key in SIDES.items()}}
 
 
@@ -78,7 +81,7 @@ def build_benchmark() -> dict[str, Any]:
     end = datetime.now(timezone.utc).year
 
     def world_bank(code: str) -> Series:
-        return parse_world_bank(download(WB_URL.format(code=code, start=BASE_YEAR, end=end)))
+        return parse_world_bank(download(WB_URL.format(code=code, start=TREND_YEARS[0], end=end)))
 
     gdp = world_bank("NY.GDP.MKTP.PP.KD")
     rd = rd_spending(world_bank("GB.XPD.RSDV.GD.ZS"), gdp)
@@ -89,6 +92,7 @@ def build_benchmark() -> dict[str, Any]:
         "scenarioId": "us_cn_2022_2026",
         "retrievedAt": datetime.now(timezone.utc).date().isoformat(),
         "baseYear": BASE_YEAR,
+        "trendYears": list(TREND_YEARS),
         "pointsPerLog": POINTS_PER_LOG,
         "indicators": [
             make_indicator(rd, id="rd_spending", dim="D1", label="研發支出總額", unit="constant 2021 international $",

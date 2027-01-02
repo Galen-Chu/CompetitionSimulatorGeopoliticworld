@@ -1157,6 +1157,12 @@ function renderEventDetail(snap) {
       </thead>
       <tbody>${dimRows}</tbody>
     </table>
+    ${Object.values(snap.trendGap).some((v) => v !== 0) ? markup`
+    <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)] space-y-1">
+      <div class="font-semibold text-[var(--foreground)]">長期趨勢（非新聞影響）</div>
+      <div class="text-[var(--muted-foreground)]">${era.trend.startDate} 以來「${era.sideA.short}方減${era.sideB.short}方」差距累計：<span class="font-mono">${Object.entries(snap.trendGap).filter(([, v]) => v !== 0).map(([k, v]) => `${k} ${v >= 0 ? '+' : ''}${v.toFixed(2)}`).join(" · ")}</span></div>
+      <div class="text-[11px] text-[var(--muted-foreground)]">以 ${era.trend.estimatedFrom.join("–")} 年度數據外推，越遠的年份越不確定。</div>
+    </div>` : ""}
     ${proxyRows}
     ${(snap.breakdown.contagionEvents && snap.breakdown.contagionEvents.length) ? markup`
     <div class="pt-2 border-t border-[var(--border)] space-y-1">
@@ -1324,26 +1330,31 @@ function renderRelativeBenchmark(el, era, benchmark) {
         <div class="font-semibold" style="color:${color}">${value}</div>
       </div>`;
   setMarkup(el, markup`
-    <div class="grid grid-cols-3 gap-1.5 text-center font-mono">
+    <div class="grid grid-cols-2 gap-1.5 text-center font-mono">
       ${tile("模型誤差", res.modelRmse.toFixed(2), res.beatsNoChange ? "#10b981" : "#ef4444")}
       ${tile("假設不變", res.noChangeRmse.toFixed(2), "var(--foreground)")}
-      ${tile("方向正確", `${res.directionHits} / ${res.points.length}`, "var(--foreground)")}
+      ${tile("只看趨勢", res.trendRmse.toFixed(2), "var(--foreground)")}
+      ${tile("只看新聞", res.newsRmse.toFixed(2), "var(--foreground)")}
     </div>
+    <div class="text-[var(--muted-foreground)]">方向正確：${`${res.directionHits} / ${res.points.length}`}</div>
     <div class="font-medium" style="color:${res.beatsNoChange ? "#10b981" : "#ef4444"}">${res.beatsNoChange
       ? "模型誤差小於「分數不變」的對照。"
       : "模型目前輸給「分數不變」的對照，尚無預測力。"}</div>
     <table class="w-full text-left text-[11px]">
       <thead><tr class="text-[var(--muted-foreground)]">
         <th class="py-1 font-medium">指標</th><th class="font-medium">年</th>
-        <th class="text-right font-medium">實際</th><th class="text-right font-medium">模型</th>
+        <th class="text-right font-medium">實際</th><th class="text-right font-medium">趨勢</th>
+        <th class="text-right font-medium">新聞</th><th class="text-right font-medium">合計</th>
       </tr></thead>
       <tbody>${res.points.map((p) => markup`<tr class="border-t border-[var(--border)]">
         <td class="py-1">${p.dim} ${labels[p.indicatorId]}</td><td class="font-mono">${p.year}</td>
         <td class="text-right font-mono">${signed(p.observedChange)}</td>
+        <td class="text-right font-mono">${signed(p.trendChange)}</td>
+        <td class="text-right font-mono">${signed(p.newsChange)}</td>
         <td class="text-right font-mono" style="color:${p.directionMatches ? "#10b981" : "#ef4444"}">${signed(p.modelChange)}</td>
       </tr>`)}</tbody>
     </table>
-    <div class="text-[11px] text-[var(--muted-foreground)]">數字為 ${benchmark.baseYear} 年以來「${era.sideA.short}方減${era.sideB.short}方」差距的變化（正值＝${era.sideA.short}方擴大領先）。紅色表示方向相反。換算比例為假設值：兩方比值約變 10% 計 1 分。資料：World Bank、Our World in Data（${benchmark.retrievedAt} 擷取）；D5、D6 無合適數據，未納入。</div>
+    <div class="text-[11px] text-[var(--muted-foreground)]">數字為 ${benchmark.baseYear} 年以來「${era.sideA.short}方減${era.sideB.short}方」差距的變化（正值＝${era.sideA.short}方擴大領先）。模型取每年年底的分數；趨勢以 ${benchmark.trendYears.join("–")} 年數據估計。紅色表示合計方向相反。換算比例為假設值：兩方比值約變 10% 計 1 分。資料：World Bank、Our World in Data（${benchmark.retrievedAt} 擷取）；D5、D6 無合適數據，未納入。</div>
   `);
 }
 
