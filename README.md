@@ -26,7 +26,8 @@
 - **真實資料管線、季度排程與閉環回測（v1.2–v1.4 方向 A）**：
   - [`evaluateClosedLoopTimeline`](packages/core/src/calibration.ts) 與 [`runBacktestBenchmark`](packages/core/src/calibration.ts)：冷戰（7 錨點）與美日半導體戰（5 錨點）走步前向回測分別降低 RMSE **9.41%** 與 **10.76%**。
     - 這兩組錨點是編製的 0–100 分數，專案內只記錄來源名稱，沒有原始數值與換算過程，改善幅度無法回溯查證。
-  - **中美真實數據基準**：[`runRelativeBenchmark`](packages/core/src/benchmark.ts) 以 World Bank 與 Our World in Data 的年度數據，比對 2022 年以來中美差距的變化（D1–D4，模型取每年年底分數）。**目前模型 RMSE 1.39，輸給「分數不變」對照的 0.75，尚無預測力；** 只看長期趨勢為 0.43，只看新聞為 1.72。10 個比較點中 6 個方向正確。比較點很少，且換算比例（比值約變 10% 計 1 分）為假設值。
+  - **長期實力與新聞衝擊分開計分**：每個快照同時回傳長期實力（`totalStrengthA/B`，基準分加長期趨勢）、新聞衝擊（`totalShockA/B`，事件造成的短期局勢壓力）與兩者合計（`totalAbsA/B`）。只有長期實力以年度數據檢驗；新聞衝擊不代表國力預測。遊戲對戰使用合計分數。
+  - **中美真實數據基準**：[`runRelativeBenchmark`](packages/core/src/benchmark.ts) 以 World Bank 與 Our World in Data 的年度數據，比對 2022 年以來中美差距的變化（D1–D4，取每年年底分數）。**長期實力 RMSE 0.43，優於「分數不變」對照的 0.75，10 個比較點中 8 個方向正確；** 但 D4（軍費）單獨看仍輸給對照。新聞衝擊單獨計為 1.72，合計為 1.39，兩者都比「分數不變」差。比較點很少，且換算比例（比值約變 10% 計 1 分）為假設值。
   - **長期趨勢**：劇本可選欄位 `trend` 依日期加上新聞未反映的緩慢變化，與新聞影響分開回傳（`trendGap`）。中美劇本的 D1–D4 以 2017–2022 年數據估計，不使用之後的數據；D5、D6 無合適數據，不加趨勢。2026–2030 推演會外推同一趨勢，超出已檢驗的 2023–2025 年範圍。更新基準資料後若趨勢改變，測試會提示同步修改劇本。
   - [`scripts/fetch_open_data.py`](scripts/fetch_open_data.py) ＋ [`.github/workflows/update-anchors.yml`](.github/workflows/update-anchors.yml)：每季自動抓取公開免金鑰 World Bank WDI 指標並發起審查 PR。
 - **可玩大戰略模式與跨引擎橋接 SDK（v1.3–v1.5 方向 B）**：

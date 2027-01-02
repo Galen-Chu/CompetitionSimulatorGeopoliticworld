@@ -447,6 +447,8 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
   it("Relative benchmark: compares year-end gap changes with real data and a no-change forecast", () => {
     const scenario: ScenarioDefinition = {
       ...usCn,
+      // Mid-range scores, so that neither part reaches the 99-point limit
+      baseScores: { A: { ...usCn.baseScores.A, D4: 60 }, B: { ...usCn.baseScores.B, D4: 50 } },
       trend: undefined,
       events: [
         {
@@ -468,10 +470,21 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     assert.equal(gain.points[0].newsChange, yearEnd.absA.D4 - yearEnd.absB.D4 - baseGap);
     const eventDay = evaluateScenarioAt(scenario, 0);
     assert.ok(yearEnd.absA.D4 < eventDay.absA.D4, "news should have decayed by year end");
-    assert.equal(gain.directionHits, 1);
-    assert.equal(gain.beatsNoChange, true);
+    // News points the right way here, but only long-term strength is judged against the data.
+    assert.equal(gain.directionHits, 0);
+    assert.equal(gain.beatsNoChange, false);
 
-    const loss = runRelativeBenchmark(scenario, benchmarkWithRatio(1 / Math.E));
+    const withTrend: ScenarioDefinition = {
+      ...scenario,
+      trend: { startDate: "2022-12-31", estimatedFrom: [2020, 2022], source: "x", gapPerYear: { D4: 8 } },
+    };
+    const strong = runRelativeBenchmark(withTrend, benchmarkWithRatio(Math.E));
+    assert.ok(Math.abs(strong.strengthRmse - 2) < 0.01);
+    assert.equal(strong.directionHits, 1);
+    assert.equal(strong.beatsNoChange, true);
+    assert.ok(Math.abs(strong.points[0].newsChange - gain.points[0].newsChange) < 1e-9);
+
+    const loss = runRelativeBenchmark(withTrend, benchmarkWithRatio(1 / Math.E));
     assert.equal(loss.directionHits, 0);
     assert.equal(loss.beatsNoChange, false);
     assert.throws(() => runRelativeBenchmark(coldWar, benchmarkWithRatio(1)), /not "cold_war/);
@@ -499,6 +512,10 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     assert.ok(Math.abs(a.absB.D2 - b.absB.D2 + a.trendGap.D2 / 2) < 1e-9);
     assert.equal(a.absA.D1, b.absA.D1);
     assert.deepEqual(a.proxies, b.proxies);
+    // Long-term strength ignores news, and both parts add up to the combined score.
+    assert.deepEqual(b.strengthA, usCn.baseScores.A);
+    assert.ok(Math.abs(a.totalShockA - b.totalShockA) < 1e-9);
+    assert.ok(Math.abs(a.totalStrengthB + a.totalShockB - a.totalAbsB) < 1e-9);
     assert.ok(evaluateScenarioAt(withTrend, 0).trendGap.D2 === 0); // before startDate
   });
 
@@ -522,6 +539,6 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     ) as RelativeBenchmark;
     const result = runRelativeBenchmark(usCn, data);
     assert.deepEqual([...new Set(result.points.map((p) => p.dim))], ["D1", "D2", "D3", "D4"]);
-    assert.ok(result.points.every((p) => Number.isFinite(p.observedChange) && Number.isFinite(p.modelChange)));
+    assert.ok(result.points.every((p) => Number.isFinite(p.observedChange) && Number.isFinite(p.strengthChange)));
   });
 });

@@ -205,6 +205,17 @@ export interface PowerSnapshot {
   absB: DimensionScores;
   /** Part of the A-minus-B gap that comes from `scenario.trend`, already included above. */
   trendGap: DimensionScores;
+  /**
+   * Long-term strength: base scores plus trend, without any news. This is the part that
+   * can be checked against annual data. News shock is the combined score minus strength.
+   */
+  strengthA: DimensionScores;
+  strengthB: DimensionScores;
+  totalStrengthA: number;
+  totalStrengthB: number;
+  /** Short-term pressure from events; not a forecast of national strength. */
+  totalShockA: number;
+  totalShockB: number;
   /** Weighted composite absolute scores (0-100). */
   totalAbsA: number;
   totalAbsB: number;
@@ -457,6 +468,8 @@ export interface ScenarioTreeSummary {
   scenarioId: string;
   branchCount: number;
   expectedFinalSpread: number;
+  /** Part of `expectedFinalSpread` that comes from long-term strength. */
+  expectedStrengthSpread: number;
   expectedAbsA: number;
   expectedAbsB: number;
   spreadRange: { min: number; max: number };
@@ -495,21 +508,24 @@ export interface RelativeBenchmarkPoint {
   dim: DimensionId;
   year: number;
   observedChange: number;
-  /** Model total at the end of the year: trend plus news. */
-  modelChange: number;
-  trendChange: number;
+  /** Change of long-term strength, the score that is meant to match the data. */
+  strengthChange: number;
+  /** News shock at the end of the year, for comparison only. */
   newsChange: number;
+  combinedChange: number;
+  /** Whether long-term strength moved in the same direction as the data. */
   directionMatches: boolean;
 }
 
 export interface RelativeBenchmarkResult {
   scenarioId: string;
   points: RelativeBenchmarkPoint[];
-  modelRmse: number;
-  trendRmse: number;
+  strengthRmse: number;
   newsRmse: number;
+  combinedRmse: number;
   /** Error of a forecast in which nothing ever changes. */
   noChangeRmse: number;
   directionHits: number;
+  /** Whether long-term strength has a smaller error than the no-change forecast. */
   beatsNoChange: boolean;
 }

@@ -39,9 +39,10 @@ export function estimateTrend(benchmark: RelativeBenchmark, indicator: Benchmark
  *
  * Both sides of the comparison are changes, not levels: the data side is the change in
  * ln(A / B) since `baseYear`, scaled by `pointsPerLog`; the model side is the change in
- * the score gap since the scenario's base scores, read at the end of each year so that
- * it does not depend on how recently the last event happened. `noChangeRmse` is the
- * error of a forecast that never moves, which a useful model has to beat.
+ * the score gap since the scenario's base scores, read at the end of each year. Only
+ * long-term strength is meant to match the data; news shock and the combined score are
+ * reported next to it. `noChangeRmse` is the error of a forecast that never moves, which
+ * long-term strength has to beat to be useful.
  */
 export function runRelativeBenchmark(
   scenario: ScenarioDefinition,
@@ -68,17 +69,17 @@ export function runRelativeBenchmark(
       if (idx < 0) continue;
       const snap = evaluateScenarioAt(scenario, idx, { ...options, asOf });
       const observedChange = (logRatio(indicator, year) - base) * benchmark.pointsPerLog;
-      const modelChange = snap.absA[dim] - snap.absB[dim] - baseGap;
-      const trendChange = snap.trendGap[dim];
+      const strengthChange = snap.strengthA[dim] - snap.strengthB[dim] - baseGap;
+      const combinedChange = snap.absA[dim] - snap.absB[dim] - baseGap;
       points.push({
         indicatorId: indicator.id,
         dim,
         year,
         observedChange,
-        modelChange,
-        trendChange,
-        newsChange: modelChange - trendChange,
-        directionMatches: Math.sign(observedChange) === Math.sign(modelChange),
+        strengthChange,
+        newsChange: combinedChange - strengthChange,
+        combinedChange,
+        directionMatches: Math.sign(observedChange) === Math.sign(strengthChange),
       });
     }
   }
@@ -87,17 +88,17 @@ export function runRelativeBenchmark(
     points.length
       ? Math.sqrt(points.reduce((sum, p) => sum + (predict(p) - p.observedChange) ** 2, 0) / points.length)
       : 0;
-  const modelRmse = rmse((p) => p.modelChange);
+  const strengthRmse = rmse((p) => p.strengthChange);
   const noChangeRmse = rmse(() => 0);
 
   return {
     scenarioId: scenario.id,
     points,
-    modelRmse,
-    trendRmse: rmse((p) => p.trendChange),
+    strengthRmse,
     newsRmse: rmse((p) => p.newsChange),
+    combinedRmse: rmse((p) => p.combinedChange),
     noChangeRmse,
     directionHits: points.filter((p) => p.directionMatches).length,
-    beatsNoChange: points.length > 0 && modelRmse < noChangeRmse,
+    beatsNoChange: points.length > 0 && strengthRmse < noChangeRmse,
   };
 }
