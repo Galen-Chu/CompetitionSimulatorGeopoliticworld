@@ -25,10 +25,11 @@ import {
   injectEvent,
   runAutoMatch,
   runBacktestBenchmark,
+  runRelativeBenchmark,
   runMetaCalibration,
   saturationFactor,
 } from "../src/index.ts";
-import type { GeopoliticalEvent, ScenarioDefinition } from "../src/index.ts";
+import type { GeopoliticalEvent, RelativeBenchmark, ScenarioDefinition } from "../src/index.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "../../..");
@@ -420,5 +421,60 @@ describe("Bipolar Geopolitics Core Engine (v1.0)", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("Relative benchmark: compares gap changes with real data and a no-change forecast", () => {
+    const scenario: ScenarioDefinition = {
+      ...usCn,
+      events: [
+        {
+          ...usCn.events[0],
+          date: "2023-12-31",
+          level: "L4",
+          impacts: [{ dim: "D4", gamma: 1, dirA: 1, sigA: 1, dirB: -1, sigB: 1 }],
+          proxyShifts: [],
+        },
+      ],
+    };
+    const withRatio = (later: number): RelativeBenchmark => ({
+      scenarioId: scenario.id,
+      retrievedAt: "2027-01-01",
+      baseYear: 2022,
+      pointsPerLog: 10,
+      indicators: [
+        {
+          id: "x",
+          dim: "D4",
+          label: "x",
+          unit: "x",
+          source: "x",
+          sourceUrl: "https://example.org",
+          valuesA: { "2022": 100, "2023": 100 * later, "2024": 100 },
+          valuesB: { "2022": 50, "2023": 50, "2024": 50 },
+        },
+      ],
+    });
+
+    const gain = runRelativeBenchmark(scenario, withRatio(Math.E));
+    assert.equal(gain.points.length, 1); // 2024 has no event to compare with
+    assert.ok(Math.abs(gain.points[0].observedChange - 10) < 1e-9);
+    assert.ok(Math.abs(gain.noChangeRmse - 10) < 1e-9);
+    assert.ok(gain.points[0].modelChange > 0);
+    assert.equal(gain.directionHits, 1);
+    assert.equal(gain.beatsNoChange, true);
+
+    const loss = runRelativeBenchmark(scenario, withRatio(1 / Math.E));
+    assert.equal(loss.directionHits, 0);
+    assert.equal(loss.beatsNoChange, false);
+    assert.throws(() => runRelativeBenchmark(coldWar, withRatio(1)), /not "cold_war/);
+  });
+
+  it("Relative benchmark: the committed US-China data covers D1-D4", () => {
+    const data = JSON.parse(
+      readFileSync(resolve(repoRoot, "data/benchmarks/us_cn_2022_2026.json"), "utf8")
+    ) as RelativeBenchmark;
+    const result = runRelativeBenchmark(usCn, data);
+    assert.deepEqual([...new Set(result.points.map((p) => p.dim))], ["D1", "D2", "D3", "D4"]);
+    assert.ok(result.points.every((p) => Number.isFinite(p.observedChange) && Number.isFinite(p.modelChange)));
   });
 });

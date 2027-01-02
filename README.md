@@ -25,6 +25,8 @@
   - [`.github/workflows/ingest-news.yml`](.github/workflows/ingest-news.yml) ＋ [`scripts/preview_news_impact.mjs`](scripts/preview_news_impact.mjs)：每日 10:00（台灣時間）自動掃描，僅在出現 `L2+` 新事件時開立附「美中六維分數變化預覽表」的審查 PR，並同步至網頁端 **「即時情報收件匣」** 供一鍵試算注入。
 - **真實資料管線、季度排程與閉環回測（v1.2–v1.4 方向 A）**：
   - [`evaluateClosedLoopTimeline`](packages/core/src/calibration.ts) 與 [`runBacktestBenchmark`](packages/core/src/calibration.ts)：冷戰（7 錨點）與美日半導體戰（5 錨點）走步前向回測分別降低 RMSE **9.41%** 與 **10.76%**。
+    - 這兩組錨點是編製的 0–100 分數，專案內只記錄來源名稱，沒有原始數值與換算過程，改善幅度無法回溯查證。
+  - **中美真實數據基準**：[`runRelativeBenchmark`](packages/core/src/benchmark.ts) 以 World Bank 與 Our World in Data 的年度數據，比對 2022 年以來中美差距的變化（D1–D4）。**目前模型 RMSE 2.65，輸給「分數不變」對照的 0.75；10 個比較點只有 3 個方向正確，尚無預測力。** 比較點很少，且換算比例（比值約變 10% 計 1 分）為假設值。
   - [`scripts/fetch_open_data.py`](scripts/fetch_open_data.py) ＋ [`.github/workflows/update-anchors.yml`](.github/workflows/update-anchors.yml)：每季自動抓取公開免金鑰 World Bank WDI 指標並發起審查 PR。
 - **可玩大戰略模式與跨引擎橋接 SDK（v1.3–v1.5 方向 B）**：
   - [`game_rules.ts`](packages/core/src/game_rules.ts)：7 張平衡策略卡（每回合 3 AP）與 5 種終局判定；[`scripts/engine_bridge.mjs`](scripts/engine_bridge.mjs) 供 Python、Unity C# 與 Godot GDScript 直接呼叫。
@@ -42,6 +44,7 @@ CompetitionSimulatorGeopoliticworld/
 │   │   ├── types.ts            # 完整 TypeScript 資料型別 (含 v2.0 networkLinks / regionalBlocs / branches)
 │   │   ├── engine.ts           # 純邏輯評分引擎 + 二階供應鏈／區域網路傳導
 │   │   ├── calibration.ts      # 後設校正、線上閉環校正與 RMSE 回測
+│   │   ├── benchmark.ts        # 以真實年度數據檢驗中美差距變化，並與「分數不變」對照
 │   │   ├── comparison.ts       # 跨時代結構對照與餘弦相似度
 │   │   ├── session.ts          # 回合制遊戲模組狀態機 (SimulationSession, 觸發器, undo, save/load)
 │   │   ├── bots.ts             # 策略 AI (SwingProxyBot, WeakestDimensionBot, runAutoMatch)
@@ -49,7 +52,7 @@ CompetitionSimulatorGeopoliticworld/
 │   │   ├── multipolar.ts       # 第三勢力板塊自主度與 2026-2030 多分支情境樹引擎
 │   │   └── index.ts            # Barrel export
 │   └── test/
-│       ├── engine.test.ts      # Node 22 原生測試套件 (17 項完整測試)
+│       ├── engine.test.ts      # Node 22 原生測試套件 (19 項完整測試)
 │       └── safe_html.test.mjs  # 網頁外部文字跳脫與 HTML 產生方式檢查
 ├── schemas/
 │   └── scenario.schema.json    # JSON Schema (Draft 2020-12) 劇本驗證規範
@@ -62,15 +65,16 @@ CompetitionSimulatorGeopoliticworld/
 │   └── python_bridge_demo.py   # Python 透過 stdio JSON-Lines 驅動核心引擎範例
 ├── data/
 │   ├── anchors/latest_us_cn_anchors.json # 公開硬數據錨點快照 (每季自動更新)
+│   ├── benchmarks/us_cn_2022_2026.json   # 中美基準原始數值與來源
 │   └── news/latest_candidates.json       # 每日自動擷取之中美 L2+ 候選事件收件匣
 ├── scripts/
 │   ├── build_web.mjs           # 零依賴編譯 packages/core -> web/core/ 並同步劇本與新聞收件匣
 │   ├── ingest_news.py          # 即時新聞抓取 (GDELT 2.0 + 跨立場 RSS) 與叢集去重 CLI
 │   ├── score_news_events.py    # 雙模式評分引擎 (Gemini REST API / 零金鑰規則降級 + Fix 1-4 防呆)
 │   ├── news_direction.py       # 由標題判定行動方與行動類型；無法判定時方向設 0 並標示人工判定
-│   ├── test_news_direction.py  # 新聞方向判定與規則評分測試 (npm run test:news)
+│   ├── test_news_direction.py  # 新聞方向判定與規則評分測試 (npm run test:data)
 │   ├── promote_news.py         # 將審核後的新聞寫入正式劇本（檢查格式、重複、方向與資料來源）
-│   ├── test_promote_news.py    # 新聞寫入劇本測試 (npm run test:news)
+│   ├── test_promote_news.py    # 新聞寫入劇本測試 (npm run test:data)
 │   ├── count_new_candidates.py # 比對既有收件匣與歷次每日新聞分支，避免重複開立審查 PR
 │   ├── preview_news_impact.mjs # 以 TS 核心試算候選新聞合入前後美中分數 Diff 報告
 │   ├── engine_bridge.mjs       # 跨語言 JSON-Lines Stdio RPC 橋接器 (Unity/Godot/Python)
@@ -78,6 +82,9 @@ CompetitionSimulatorGeopoliticworld/
 │   ├── validate_scenarios.py   # 驗證所有 scenarios/*.json 規則與參照完整性
 │   ├── calibrate_weights.py    # Python 後設校正 CLI
 │   ├── run_backtest.mjs        # 閉環校正 RMSE / MAE 回測基準 CLI
+│   ├── fetch_benchmark.py      # 抓取中美基準的原始年度數據（失敗時不覆寫、不使用替代資料）
+│   ├── test_fetch_benchmark.py # 基準資料解析測試 (npm run test:data)
+│   ├── run_benchmark.mjs       # 中美真實數據基準報告 CLI
 │   ├── fetch_open_data.py      # 公開硬數據抓取與正規化 CLI
 │   ├── draft_event.py          # 新聞轉標準事件草稿與 LLM 提示詞生成器
 │   └── run_bot_match.mjs       # AI vs AI 回合制對戰沙盤 CLI
@@ -113,6 +120,10 @@ npm run build:web
 
 # 3. 執行冷戰 1947-1991 走步前向閉環校正回測（RMSE / MAE）
 npm run backtest
+
+# 3b. 中美真實數據基準（更新資料後需重新執行 npm run build:web）
+npm run benchmark:uscn
+python3 scripts/fetch_benchmark.py
 
 # 4. 抓取公開硬數據（離線展示 / 即時 World Bank WDI API）
 python3 scripts/fetch_open_data.py --offline-demo

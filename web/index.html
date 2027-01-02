@@ -527,8 +527,8 @@
           <!-- Walk-Forward Closed-Loop Backtest Visualization (v1.4) -->
           <div class="space-y-2 pt-2 border-t border-[var(--border)]">
             <div class="flex items-center justify-between">
-              <span class="font-semibold text-[var(--foreground)]">閉環回測驗證（Walk-Forward RMSE）</span>
-              <span class="font-mono text-[var(--muted-foreground)]">Zero-Leakage</span>
+              <span class="font-semibold text-[var(--foreground)]">歷史數據回測</span>
+              <span id="backtest-method" class="font-mono text-[var(--muted-foreground)]"></span>
             </div>
             <div id="backtest-card" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5"></div>
           </div>
@@ -646,6 +646,7 @@ import {
   evaluateTriggerCondition,
   runBacktestBenchmark,
   runMetaCalibration,
+  runRelativeBenchmark,
   compareScenarios,
   injectEvent,
 } from "./core/index.js";
@@ -1300,10 +1301,62 @@ function renderCalibration(era) {
   `);
 }
 
+const BENCHMARKS = {};
+
+async function loadBenchmark(scenarioId) {
+  try {
+    const resp = await fetch(`./benchmarks/${scenarioId}.json`);
+    if (!resp.ok) return;
+    BENCHMARKS[scenarioId] = await resp.json();
+    if (state.era === scenarioId) renderBacktestCard(ERA_DATA[scenarioId]);
+  } catch {
+    // The card keeps its default message when the data cannot be loaded.
+  }
+}
+
+function renderRelativeBenchmark(el, era, benchmark) {
+  const res = runRelativeBenchmark(era, benchmark);
+  const signed = (v) => (v >= 0 ? "+" : "") + v.toFixed(1);
+  const labels = Object.fromEntries(benchmark.indicators.map((i) => [i.id, i.label]));
+  const tile = (label, value, color) => markup`
+      <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">
+        <div class="text-[var(--muted-foreground)]">${label}</div>
+        <div class="font-semibold" style="color:${color}">${value}</div>
+      </div>`;
+  setMarkup(el, markup`
+    <div class="grid grid-cols-3 gap-1.5 text-center font-mono">
+      ${tile("模型誤差", res.modelRmse.toFixed(2), res.beatsNoChange ? "#10b981" : "#ef4444")}
+      ${tile("假設不變", res.noChangeRmse.toFixed(2), "var(--foreground)")}
+      ${tile("方向正確", `${res.directionHits} / ${res.points.length}`, "var(--foreground)")}
+    </div>
+    <div class="font-medium" style="color:${res.beatsNoChange ? "#10b981" : "#ef4444"}">${res.beatsNoChange
+      ? "模型誤差小於「分數不變」的對照。"
+      : "模型目前輸給「分數不變」的對照，尚無預測力。"}</div>
+    <table class="w-full text-left text-[11px]">
+      <thead><tr class="text-[var(--muted-foreground)]">
+        <th class="py-1 font-medium">指標</th><th class="font-medium">年</th>
+        <th class="text-right font-medium">實際</th><th class="text-right font-medium">模型</th>
+      </tr></thead>
+      <tbody>${res.points.map((p) => markup`<tr class="border-t border-[var(--border)]">
+        <td class="py-1">${p.dim} ${labels[p.indicatorId]}</td><td class="font-mono">${p.year}</td>
+        <td class="text-right font-mono">${signed(p.observedChange)}</td>
+        <td class="text-right font-mono" style="color:${p.directionMatches ? "#10b981" : "#ef4444"}">${signed(p.modelChange)}</td>
+      </tr>`)}</tbody>
+    </table>
+    <div class="text-[11px] text-[var(--muted-foreground)]">數字為 ${benchmark.baseYear} 年以來「${era.sideA.short}方減${era.sideB.short}方」差距的變化（正值＝${era.sideA.short}方擴大領先）。紅色表示方向相反。換算比例為假設值：兩方比值約變 10% 計 1 分。資料：World Bank、Our World in Data（${benchmark.retrievedAt} 擷取）；D5、D6 無合適數據，未納入。</div>
+  `);
+}
+
 function renderBacktestCard(era) {
   const el = document.getElementById("backtest-card");
   if (!el) return;
   const anchors = era.groundTruthAnchors || [];
+  const relative = BENCHMARKS[era.id];
+  document.getElementById("backtest-method").textContent = relative ? "相對變化" : anchors.length ? "Walk-Forward RMSE" : "";
+  if (relative) {
+    renderRelativeBenchmark(el, era, relative);
+    return;
+  }
   if (anchors.length === 0) {
     const shortcuts = ["cold_war_1947_1991", "us_jp_1980_1995"]
       .filter((id) => ERA_DATA[id])
@@ -3286,6 +3339,7 @@ async function boot() {
       setViewMode("3d");
     }
     loadNewsInbox();
+    loadBenchmark("us_cn_2022_2026");
   } catch (err) {
     console.error("Scenario manifest load failed:", err);
     setMarkup(document.getElementById("scenario-switcher"), markup`<span class="text-xs text-red-500 px-2 py-1">無法透過 fetch 載入劇本（若為本機開啟，請執行 python3 -m http.server 8080 --directory web，或直接點擊「匯入劇本 JSON」）</span>`);

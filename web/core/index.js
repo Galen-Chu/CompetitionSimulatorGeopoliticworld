@@ -15,6 +15,7 @@ export {
   runBacktestBenchmark,
   runMetaCalibration,
 } from "./calibration.js";
+export { runRelativeBenchmark } from "./benchmark.js";
                                                            
 export { compareScenarios } from "./comparison.js";
 export {

@@ -447,3 +447,45 @@ export interface ScenarioTreeSummary {
 
 
 
+
+/** One annual data series for both sides, in the same unit. */
+export interface BenchmarkIndicator {
+  id: string;
+  dim: DimensionId;
+  label: string;
+  unit: string;
+  source: string;
+  sourceUrl: string;
+  valuesA: Record<string, number>;
+  valuesB: Record<string, number>;
+}
+
+/** Real-world data that a scenario's score changes are checked against. */
+export interface RelativeBenchmark {
+  scenarioId: string;
+  retrievedAt: string;
+  baseYear: number;
+  /** Score points per unit change in ln(A / B); an assumption, not an estimate. */
+  pointsPerLog: number;
+  indicators: BenchmarkIndicator[];
+}
+
+export interface RelativeBenchmarkPoint {
+  indicatorId: string;
+  dim: DimensionId;
+  year: number;
+  eventId: string;
+  observedChange: number;
+  modelChange: number;
+  directionMatches: boolean;
+}
+
+export interface RelativeBenchmarkResult {
+  scenarioId: string;
+  points: RelativeBenchmarkPoint[];
+  modelRmse: number;
+  /** Error of a forecast in which nothing ever changes. */
+  noChangeRmse: number;
+  directionHits: number;
+  beatsNoChange: boolean;
+}
